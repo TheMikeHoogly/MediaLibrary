@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Tests de `coherence_tags` -- regle PURE, aucune base, aucun NAS.
+
+Ce qu'on protege ici, c'est surtout ce que l'arbitre REFUSE de faire. Un
+correcteur automatique de tags a deja ete rejete le 08/08 (18 % de faux
+rejets) : ce n'etait pas l'intelligence qui manquait, c'etait le droit de se
+tromper sans recours. Celui-ci ne tranche qu'avec DEUX raisons concordantes.
+
+1. Une scene = un dossier, un jour. Pas de date -> pas de scene : deviner en
+   inventerait une.
+2. Deux mots de la MEME famille ne se contredisent pas (chouette/hibou), et un
+   GENRE ne contredit pas son espece (oiseau/chouette) -- sans quoi l'alerte
+   crierait sur toute photo d'oiseau un peu bavarde.
+3. L'arbitre tranche avec la majorite ET un second regard. Si YOLO contredit
+   les mots, il REND LA MAIN. Si une seule raison parle, il propose sans
+   trancher.
+4. Le mot doit etre ENTIER : << chatoyant >> n'est pas un chat.
+"""
+
+import unittest
+
+import coherence_tags as ct
+
+
+def photo(mots=(), desc='', kw_en=()):
+    return {'kw_fr': list(mots), 'kw_en': list(kw_en), 'desc': desc}
+
+
+EPOCH = 1778000000          # un jour quelconque, le meme pour tous
+
+
+class LesMotsDEspece(unittest.TestCase):
+
+    def test_le_mot_doit_etre_ENTIER(self):
+        self.assertEqual(ct.mots_despece(photo(['chatoyant'])), set())
+        self.assertEqual(ct.mots_despece(photo(['chat gris'])), {'chat'})
+
+    def test_les_composes_se_cherchent_en_SUITE(self):
+        self.assertEqual(ct.mots_despece(photo(['chauve-souris'])),
+                         {'chauve-souris'})
+        self.assertEqual(
+            ct.mots_despece(photo(['homme chauve', 'souris'])), set())
+
+    def test_les_trois_sources_comptent(self):
+        self.assertEqual(ct.mots_despece(photo(kw_en=['dog'])), set(),
+                         "l'anglais n'est pas dans les familles : pas d'alerte")
+        self.assertEqual(ct.mots_despece(photo(desc='Un chien court.')),
+                         {'chien'})
+
+    def test_une_photo_illisible_ne_dit_rien(self):
+        self.assertEqual(ct.mots_despece({'failed': True,
+                                          'kw_fr': ['chat']}), set())
+
+
+class LaScene(unittest.TestCase):
+
+    def test_sans_date_il_n_y_a_pas_de_scene(self):
+        self.assertIsNone(ct.scene_de(r'\\NAS\a\b.jpg', None))
+
+    def test_le_dossier_et_le_jour(self):
+        d, j = ct.scene_de(r'\\NAS\Photos\Famille\x.jpg', EPOCH)
+        self.assertTrue(d.endswith('Famille'))
+        self.assertRegex(j, r'^\d{4}-\d{2}-\d{2}$')
+
+    def test_deux_dossiers_font_deux_scenes(self):
+        g = ct.grouper_en_scenes([
+            (r'\\NAS\P\Famille\a.jpg', EPOCH, photo(['chat'])),
+            (r'\\NAS\P\Mumi\b.jpg', EPOCH, photo(['chien'])),
+        ])
+        self.assertEqual(len(g), 2, "mieux vaut rater une incoherence que "
+                                    "d'en inventer une")
+
+
+class LArbitre(unittest.TestCase):
+
+    def membres(self, *especes):
+        return [(f'c{i}', set(e)) for i, e in enumerate(especes)]
+
+    def test_une_scene_cohérente_ne_dit_rien(self):
+        self.assertIsNone(ct.arbitrer(self.membres(['chat'], ['chat'])))
+
+    def test_meme_famille_pas_de_contradiction(self):
+        g = ct.grouper_en_scenes([
+            (r'\\N\P\a.jpg', EPOCH, photo(['chouette'])),
+            (r'\\N\P\b.jpg', EPOCH, photo(['hibou'])),
+        ])
+        (scene, membres), = g.items()
+        self.assertIsNone(ct.arbitrer(membres))
+
+    def test_le_GENRE_ne_contredit_pas_son_espece(self):
+        g = ct.grouper_en_scenes([
+            (r'\\N\P\a.jpg', EPOCH, photo(['oiseau', 'chouette'])),
+            (r'\\N\P\b.jpg', EPOCH, photo(['chouette'])),
+        ])
+        (scene, membres), = g.items()
+        self.assertIsNone(ct.arbitrer(membres))
+
+    def test_deux_especes_distinctes_sont_une_incoherence(self):
+        r = ct.arbitrer(self.membres(['chauve-souris'], ['chouette']))
+        self.assertIsNotNone(r)
+        self.assertEqual(r['photos'], 2)
+
+    def test_une_photo_qui_LISTE_deux_betes_ne_se_contredit_pas(self):
+        """39 scenes << chat / chien >> le 12/12, aucune incoherente : elles
+        montrent un chat ET un chien. La contradiction exige deux photos dont
+        les especes sont DISJOINTES."""
+        self.assertIsNone(ct.arbitrer(
+            self.membres(['chat', 'chien'], ['chat'])))
+        self.assertIsNone(ct.arbitrer(
+            self.membres(['chat', 'chien'], ['chien', 'chat'])))
+        self.assertIsNotNone(ct.arbitrer(
+            self.membres(['chat'], ['chien'])))
+
+    def test_une_photo_SEULE_ne_contredit_personne(self):
+        self.assertIsNone(ct.arbitrer(self.membres(['chat', 'chien'])))
+
+    def test_une_majorite_mince_NE_TRANCHE_PAS(self):
+        r = ct.arbitrer(self.membres(['chat'], ['chat'], ['chien']))
+        self.assertIsNone(r['verdict'], "un ecart de une n'est pas un verdict")
+
+    def test_majorite_nette_ET_second_regard_tranchent(self):
+        m = self.membres(['chouette'], ['chouette'], ['chouette'],
+                         ['chauve-souris'])
+        r = ct.arbitrer(m, {'c0': {'bird'}})
+        self.assertEqual(r['verdict'], 'chouette')
+        self.assertEqual(len(r['raisons']), 2)
+
+    def test_le_GENRE_de_YOLO_confirme_au_lieu_de_contredire(self):
+        """YOLO ne connait que `bird` : il dit << oiseau >> la ou le tagueur
+        dit << chouette >>. Prendre ca pour une contradiction ferait rendre la
+        main sur tous les cas que ce second regard sait trancher."""
+        self.assertTrue(ct.compatibles('oiseau', 'chouette'))
+        self.assertTrue(ct.compatibles('chouette', 'oiseau'))
+        self.assertFalse(ct.compatibles('oiseau', 'chauve-souris'))
+        self.assertFalse(ct.compatibles('chat', 'chien'))
+
+    def test_YOLO_qui_CONTREDIT_rend_la_main(self):
+        m = self.membres(['chat'], ['chat'], ['chat'], ['chien'])
+        r = ct.arbitrer(m, {'c0': {'dog'}, 'c1': {'dog'}})
+        self.assertIsNone(r['verdict'])
+        self.assertTrue(any('CONTRADICTION' in x for x in r['raisons']))
+
+    def test_sans_second_regard_il_PROPOSE_sans_trancher(self):
+        m = self.membres(['chouette'], ['chouette'], ['chouette'],
+                         ['chauve-souris'])
+        r = ct.arbitrer(m)
+        self.assertIsNone(r['verdict'])
+        self.assertTrue(any('proposition' in x for x in r['raisons']))
+
+    def test_il_nomme_les_photos_divergentes(self):
+        m = self.membres(['chouette'], ['chouette'], ['chouette'],
+                         ['chauve-souris'])
+        r = ct.arbitrer(m, {'c0': {'bird'}})
+        self.assertEqual(r['divergentes'], ['c3'])
+
+
+class LeCasDuMurDeSissi(unittest.TestCase):
+    """Le cas reel du 12/12, reconstitue : un mur photographie neuf fois,
+    appele chauve-souris 4 fois, oiseau 3 fois, chouette 2 fois."""
+
+    def test_la_scene_sort_et_l_arbitre_ne_force_pas(self):
+        photos = []
+        for i, mot in enumerate(['chauve-souris'] * 4 + ['oiseau'] * 3
+                                + ['chouette'] * 2):
+            photos.append((r'\\N\Photos Flo\Famille\p%d.jpg' % i, EPOCH,
+                           photo([mot])))
+        inc = ct.incoherences(photos, {r'\\N\Photos Flo\Famille\p0.jpg':
+                                       {'bird'}})
+        self.assertEqual(len(inc), 1)
+        (_scene, r), = inc
+        self.assertEqual(r['photos'], 9)
+        # chauve-souris mene (4) mais YOLO voit un oiseau : contradiction.
+        self.assertIsNone(r['verdict'])
+        self.assertTrue(any('CONTRADICTION' in x for x in r['raisons']))
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

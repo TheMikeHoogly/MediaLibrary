@@ -1,0 +1,1159 @@
+{
+  "base": "copie.db",
+  "photos_lues": 44430,
+  "photos_datees_et_nommees": 3652,
+  "scenes": 1497,
+  "scenes_incoherentes": 55,
+  "photos_dans_ces_scenes": 305,
+  "photos_divergentes": 85,
+  "tranchees_par_l_arbitre": 11,
+  "rendues_a_l_humain": 44,
+  "familles": 22,
+  "lecture_s": 1.0,
+  "vecteurs_s": 0.4,
+  "vecteurs_lus": 3652,
+  "seuil": 0.8,
+  "scenes_incoherentes_calendrier": 154,
+  "regle_s": 6.4,
+  "paires": [
+    [
+      [
+        "chat",
+        "chien"
+      ],
+      16
+    ],
+    [
+      [
+        "cygne",
+        "oiseau"
+      ],
+      7
+    ],
+    [
+      [
+        "canard",
+        "oiseau"
+      ],
+      4
+    ],
+    [
+      [
+        "oiseau",
+        "papillon"
+      ],
+      4
+    ],
+    [
+      [
+        "oiseau",
+        "poule"
+      ],
+      2
+    ],
+    [
+      [
+        "chien",
+        "papillon"
+      ],
+      1
+    ],
+    [
+      [
+        "ane",
+        "cheval",
+        "chevre"
+      ],
+      1
+    ],
+    [
+      [
+        "oiseau",
+        "vache"
+      ],
+      1
+    ],
+    [
+      [
+        "chat",
+        "poisson",
+        "poule"
+      ],
+      1
+    ],
+    [
+      [
+        "chat",
+        "papillon"
+      ],
+      1
+    ],
+    [
+      [
+        "canard",
+        "chat"
+      ],
+      1
+    ],
+    [
+      [
+        "chauve-souris",
+        "oiseau"
+      ],
+      1
+    ]
+  ],
+  "exemples": [
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Flo\\2017 Copenhague et Malmö",
+      "jour": "2017-07-28",
+      "photos": 2,
+      "especes": {
+        "canard": 1,
+        "oiseau": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "\\Photos Flo\\2017 Copenhague et Malmö\\2017-07-28 16.13.37.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Flo\\2018 Norvège",
+      "jour": "2018-07-28",
+      "photos": 2,
+      "especes": {
+        "oiseau": 1,
+        "cygne": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 1 photo(s)"
+      ],
+      "divergentes": [
+        "lens\\home\\Photos\\Photos Flo\\2018 Norvège\\20180728_192647.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Flo\\Appartement Bremblens\\Appart Bremblens",
+      "jour": "2019-04-17",
+      "photos": 3,
+      "especes": {
+        "chat": 2,
+        "chien": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "CONTRADICTION — YOLO voit chien, les mots disent chat : l'humain tranche"
+      ],
+      "divergentes": [
+        "Bremblens\\Appart Bremblens\\20190417-203015_bremblens_Flo.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Flo\\Famille",
+      "jour": "2022-12-24",
+      "photos": 7,
+      "especes": {
+        "chien": 1,
+        "chat": 6
+      },
+      "verdict": null,
+      "raisons": [
+        "majorité de la scène : chat (6) contre chien (1)",
+        "CONTRADICTION — YOLO voit chien, les mots disent chat : l'humain tranche"
+      ],
+      "divergentes": [
+        "Bremblens\\home\\Photos\\Photos Flo\\Famille\\20221224_125200.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Flo\\Laurent Petit Gastronomique\\ Ellie et sa marraine\\Mathilde enceinte + Ellie",
+      "jour": "2018-06-02",
+      "photos": 2,
+      "especes": {
+        "chien": 1,
+        "papillon": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "CONTRADICTION — YOLO voit chat, les mots disent chien : l'humain tranche"
+      ],
+      "divergentes": [
+        "et sa marraine\\Mathilde enceinte + Ellie\\20180602_144157.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Flo\\Love",
+      "jour": "2026-01-01",
+      "photos": 2,
+      "especes": {
+        "cygne": 1,
+        "oiseau": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 1 photo(s)"
+      ],
+      "divergentes": [
+        "AS-Bremblens\\home\\Photos\\Photos Flo\\Love\\20260101_171306.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Flo\\Mathilde et Ellie\\Album Ellie 2024",
+      "jour": "2023-12-16",
+      "photos": 3,
+      "especes": {
+        "chevre": 1,
+        "cheval": 1,
+        "ane": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "CONTRADICTION — YOLO voit cheval, les mots disent chevre : l'humain tranche"
+      ],
+      "divergentes": [
+        "s Flo\\Mathilde et Ellie\\Album Ellie 2024\\20231216_165416.jpg",
+        "s Flo\\Mathilde et Ellie\\Album Ellie 2024\\20231216_170558.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2007\\10\\CoRo et Manifestation Birmanie à Genève",
+      "jour": "2007-10-06",
+      "photos": 2,
+      "especes": {
+        "cygne": 1,
+        "oiseau": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 1 photo(s)"
+      ],
+      "divergentes": [
+        "2007\\10\\CoRo et Manifestation Birmanie à Genève\\DSC00049.JPG"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2007\\10\\CoRo et Manifestation Birmanie à Genève\\Upload",
+      "jour": "2007-10-06",
+      "photos": 2,
+      "especes": {
+        "cygne": 1,
+        "oiseau": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 1 photo(s)"
+      ],
+      "divergentes": [
+        "\\CoRo et Manifestation Birmanie à Genève\\Upload\\DSC00049.JPG"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2008\\08 Aout\\Sanetsch",
+      "jour": "2008-08-02",
+      "photos": 3,
+      "especes": {
+        "oiseau": 2,
+        "vache": 1
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "s\\home\\Photos\\Photos Mike\\2008\\08 Aout\\Sanetsch\\DSC00543.JPG"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2015\\07 Mariage DaniNours\\Video Mike & Flo",
+      "jour": "2015-07-05",
+      "photos": 13,
+      "especes": {
+        "chat": 12,
+        "poule": 1,
+        "poisson": 1
+      },
+      "verdict": "chat",
+      "raisons": [
+        "majorité de la scène : chat (12) contre poule (1)",
+        "second regard (YOLO) : chat sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "ariage DaniNours\\Video Mike & Flo\\Schlounki & Coeur (10).jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2015\\07 Mariage DaniNours\\Video Mike & Flo\\PIMP",
+      "jour": "2015-07-05",
+      "photos": 14,
+      "especes": {
+        "chat": 13,
+        "papillon": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "majorité de la scène : chat (13) contre papillon (1)",
+        "un seul regard : proposition, pas correction"
+      ],
+      "divergentes": [
+        "7 Mariage DaniNours\\Video Mike & Flo\\PIMP\\DaniNours (29).png"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2015\\07 Mariage DaniNours\\Video Mike & Flo\\PIMP",
+      "jour": "2015-07-08",
+      "photos": 2,
+      "especes": {
+        "chat": 1,
+        "chien": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : chat sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "7 Mariage DaniNours\\Video Mike & Flo\\PIMP\\DaniNours (15).png"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2015\\_Divers",
+      "jour": "2015-07-05",
+      "photos": 2,
+      "especes": {
+        "cygne": 1,
+        "oiseau": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "ens\\home\\Photos\\Photos Mike\\2015\\_Divers\\20150705_152729.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2016\\07 Voyage en Indonésie",
+      "jour": "2016-08-05",
+      "photos": 4,
+      "especes": {
+        "oiseau": 1,
+        "cygne": 3
+      },
+      "verdict": null,
+      "raisons": [
+        "majorité de la scène : cygne (3) contre oiseau (1)",
+        "un seul regard : proposition, pas correction"
+      ],
+      "divergentes": [
+        " Mike\\2016\\07 Voyage en Indonésie\\Voyage Indonésie (400).jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2017\\07 Juillet\\Danemark",
+      "jour": "2017-07-28",
+      "photos": 10,
+      "especes": {
+        "oiseau": 5,
+        "canard": 5
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 10 photo(s)"
+      ],
+      "divergentes": [
+        "tos\\Photos Mike\\2017\\07 Juillet\\Danemark\\20170728_161315.jpg",
+        "tos\\Photos Mike\\2017\\07 Juillet\\Danemark\\20170728_161324.jpg",
+        "tos\\Photos Mike\\2017\\07 Juillet\\Danemark\\20170728_161532.jpg",
+        "tos\\Photos Mike\\2017\\07 Juillet\\Danemark\\20170728_161534.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2020",
+      "jour": "2020-07-21",
+      "photos": 3,
+      "especes": {
+        "canard": 2,
+        "chat": 1
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2020\\20200721_164609.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2020",
+      "jour": "2020-08-14",
+      "photos": 6,
+      "especes": {
+        "chat": 5,
+        "chien": 1
+      },
+      "verdict": "chat",
+      "raisons": [
+        "majorité de la scène : chat (5) contre chien (1)",
+        "second regard (YOLO) : chat sur 5 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2020\\20200814_134459.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021",
+      "jour": "2021-02-06",
+      "photos": 2,
+      "especes": {
+        "chauve-souris": 1,
+        "oiseau": 1
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210206_021939.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021",
+      "jour": "2021-04-17",
+      "photos": 31,
+      "especes": {
+        "cheval": 25,
+        "chien": 2,
+        "vache": 1,
+        "chevre": 4
+      },
+      "verdict": "cheval",
+      "raisons": [
+        "majorité de la scène : cheval (25) contre chevre (4)",
+        "second regard (YOLO) : cheval sur 22 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210417_150448.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210417_150449.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210417_150453.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210417_150455.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021",
+      "jour": "2021-06-29",
+      "photos": 11,
+      "especes": {
+        "canard": 3,
+        "oiseau": 7,
+        "poule": 1
+      },
+      "verdict": "oiseau",
+      "raisons": [
+        "majorité de la scène : oiseau (7) contre canard (3)",
+        "second regard (YOLO) : oiseau sur 5 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210629_155904.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210629_155906.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210629_155916.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210629_155945.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021",
+      "jour": "2021-07-17",
+      "photos": 5,
+      "especes": {
+        "chat": 3,
+        "chien": 2
+      },
+      "verdict": null,
+      "raisons": [
+        "CONTRADICTION — YOLO voit chien, les mots disent chat : l'humain tranche"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210717_134010.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210717_134011.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2022",
+      "jour": "2022-01-02",
+      "photos": 5,
+      "especes": {
+        "cerf": 3,
+        "chien": 1,
+        "mouton": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "majorité de la scène : cerf (3) contre chien (1)",
+        "CONTRADICTION — YOLO voit cheval, les mots disent cerf : l'humain tranche"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2022\\20220102_150005.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2022\\20220102_150007.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2022",
+      "jour": "2022-07-25",
+      "photos": 9,
+      "especes": {
+        "oiseau": 7,
+        "cheval": 1,
+        "poule": 1
+      },
+      "verdict": "oiseau",
+      "raisons": [
+        "majorité de la scène : oiseau (7) contre cheval (1)",
+        "second regard (YOLO) : oiseau sur 4 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2022\\20220725_153857.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2022\\20220725_172342.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2022",
+      "jour": "2022-08-06",
+      "photos": 9,
+      "especes": {
+        "oiseau": 8,
+        "poule": 1
+      },
+      "verdict": "oiseau",
+      "raisons": [
+        "majorité de la scène : oiseau (8) contre poule (1)",
+        "second regard (YOLO) : oiseau sur 6 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2022\\20220806_155821.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2022",
+      "jour": "2022-12-04",
+      "photos": 3,
+      "especes": {
+        "oiseau": 2,
+        "cheval": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "\\home\\Photos\\Photos Mike\\2022\\Screenshot_20221204-031101.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2022",
+      "jour": "2022-12-08",
+      "photos": 13,
+      "especes": {
+        "chat": 11,
+        "oiseau": 4,
+        "poisson": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "majorité de la scène : chat (11) contre oiseau (4)",
+        "CONTRADICTION — YOLO voit oiseau, les mots disent chat : l'humain tranche"
+      ],
+      "divergentes": [
+        "\\home\\Photos\\Photos Mike\\2022\\Screenshot_20221208_221600.jpg",
+        "\\home\\Photos\\Photos Mike\\2022\\Screenshot_20221208_222023.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2023",
+      "jour": "2023-03-07",
+      "photos": 2,
+      "especes": {
+        "oiseau": 1,
+        "poisson": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 1 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2023\\20230307_101639.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2023",
+      "jour": "2023-03-08",
+      "photos": 2,
+      "especes": {
+        "oiseau": 1,
+        "papillon": 1
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2023\\20230308_125411.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2023",
+      "jour": "2023-06-23",
+      "photos": 2,
+      "especes": {
+        "oiseau": 1,
+        "papillon": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 1 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2023\\20230623_215333.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2023",
+      "jour": "2023-07-19",
+      "photos": 2,
+      "especes": {
+        "papillon": 1,
+        "oiseau": 1
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2023\\20230719_203451.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2023",
+      "jour": "2023-12-30",
+      "photos": 2,
+      "especes": {
+        "cygne": 1,
+        "oiseau": 1
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2023\\20231230_171551.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2024",
+      "jour": "2024-07-18",
+      "photos": 2,
+      "especes": {
+        "papillon": 1,
+        "oiseau": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "CONTRADICTION — YOLO voit oiseau, les mots disent papillon : l'humain tranche"
+      ],
+      "divergentes": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2024\\amor.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2024",
+      "jour": "2024-07-24",
+      "photos": 15,
+      "especes": {
+        "cerf": 2,
+        "oiseau": 7,
+        "singe": 6
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 5 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2024\\20240724_113831.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2024\\20240724_133504.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2024\\20240724_133729.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2024\\20240724_133805.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2025",
+      "jour": "2025-05-18",
+      "photos": 7,
+      "especes": {
+        "oiseau": 3,
+        "canard": 4
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 4 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2025\\20250518_171246.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2025\\20250518_171341.jpg",
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2025\\20250518_171343.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2025",
+      "jour": "2025-05-24",
+      "photos": 2,
+      "especes": {
+        "oiseau": 1,
+        "canard": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : oiseau sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2025\\20250524_140437.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2025",
+      "jour": "2025-07-26",
+      "photos": 2,
+      "especes": {
+        "chat": 1,
+        "chien": 1
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "hotos\\Photos Mike\\2025\\Screenshot_20250726_140216_Chrome.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2025",
+      "jour": "2025-10-23",
+      "photos": 3,
+      "especes": {
+        "poule": 1,
+        "oiseau": 2
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2025\\20251023_231158.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2026",
+      "jour": "2026-06-28",
+      "photos": 6,
+      "especes": {
+        "chat": 5,
+        "chien": 1
+      },
+      "verdict": "chat",
+      "raisons": [
+        "majorité de la scène : chat (5) contre chien (1)",
+        "second regard (YOLO) : chat sur 5 photo(s)"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2026\\20260628_005304.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2026",
+      "jour": "2026-07-22",
+      "photos": 34,
+      "especes": {
+        "singe": 33,
+        "chien": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "majorité de la scène : singe (33) contre chien (1)",
+        "CONTRADICTION — YOLO voit chien, les mots disent singe : l'humain tranche"
+      ],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2026\\20260722_150809.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2026",
+      "jour": "2026-08-21",
+      "photos": 2,
+      "especes": {
+        "chien": 1,
+        "chat": 1
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "S-Bremblens\\home\\Photos\\Photos Mike\\2026\\20260821_203913.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\Caline",
+      "jour": "2021-05-07",
+      "photos": 2,
+      "especes": {
+        "chat": 1,
+        "chien": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : chat sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "Bremblens\\home\\Photos\\Photos Mike\\Caline\\20210507_234827.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\Caline",
+      "jour": "2021-05-15",
+      "photos": 3,
+      "especes": {
+        "chat": 2,
+        "chien": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : chat sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "Bremblens\\home\\Photos\\Photos Mike\\Caline\\20210515_102807.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\Calinous",
+      "jour": "2012-05-11",
+      "photos": 3,
+      "especes": {
+        "chat": 2,
+        "chien": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : chat sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "ke\\Calinous\\20120511-230442_personne-tient-un-chat-blanc.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\Calinous",
+      "jour": "2020-04-18",
+      "photos": 2,
+      "especes": {
+        "chat": 1,
+        "chien": 1
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "emblens\\home\\Photos\\Photos Mike\\Calinous\\20200418_161453.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\Calinous",
+      "jour": "2021-04-11",
+      "photos": 2,
+      "especes": {
+        "chien": 1,
+        "chat": 1
+      },
+      "verdict": null,
+      "raisons": [],
+      "divergentes": [
+        "emblens\\home\\Photos\\Photos Mike\\Calinous\\20210411_133904.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\Calinous",
+      "jour": "2021-05-15",
+      "photos": 2,
+      "especes": {
+        "chien": 1,
+        "chat": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "CONTRADICTION — YOLO voit chat, les mots disent chien : l'humain tranche"
+      ],
+      "divergentes": [
+        "emblens\\home\\Photos\\Photos Mike\\Calinous\\20210515_101942.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\Calinous",
+      "jour": "2021-07-31",
+      "photos": 5,
+      "especes": {
+        "chien": 1,
+        "chat": 4
+      },
+      "verdict": "chat",
+      "raisons": [
+        "majorité de la scène : chat (4) contre chien (1)",
+        "second regard (YOLO) : chat sur 3 photo(s)"
+      ],
+      "divergentes": [
+        "emblens\\home\\Photos\\Photos Mike\\Calinous\\20210731_094825.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2001\\20010421 AchumaniAlto",
+      "jour": "2001-02-17",
+      "photos": 2,
+      "especes": {
+        "cheval": 1,
+        "chevre": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "CONTRADICTION — YOLO voit mouton, les mots disent cheval : l'humain tranche"
+      ],
+      "divergentes": [
+        "otos\\Photos Papa\\2001\\20010421 AchumaniAlto\\LlamasNiebla.JPG"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2001\\20010724 MicEliLeila Rurrenabaque",
+      "jour": "2001-07-10",
+      "photos": 5,
+      "especes": {
+        "cheval": 3,
+        "poule": 2,
+        "chien": 2
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : cheval sur 4 photo(s)"
+      ],
+      "divergentes": [
+        "pa\\2001\\20010724 MicEliLeila Rurrenabaque\\Pto Sta Cruz 2.JPG",
+        "pa\\2001\\20010724 MicEliLeila Rurrenabaque\\Pto Sta Cruz 4.JPG"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2002\\20020411 Mutz\\sus Hijos",
+      "jour": "2001-10-17",
+      "photos": 6,
+      "especes": {
+        "chat": 3,
+        "chien": 5
+      },
+      "verdict": "chien",
+      "raisons": [
+        "majorité de la scène : chien (5) contre chat (3)",
+        "second regard (YOLO) : chien sur 5 photo(s)"
+      ],
+      "divergentes": [
+        "os\\Photos Papa\\2002\\20020411 Mutz\\sus Hijos\\112-1202_IMG.JPG"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2002\\20020706 Alto Achumani",
+      "jour": "2002-07-06",
+      "photos": 4,
+      "especes": {
+        "chien": 3,
+        "mouton": 1
+      },
+      "verdict": "chien",
+      "raisons": [
+        "majorité de la scène : chien (3) contre mouton (1)",
+        "second regard (YOLO) : chien sur 3 photo(s)"
+      ],
+      "divergentes": [
+        " Papa\\2002\\20020706 Alto Achumani\\118-1822_Huayna Llamas.JPG"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2002\\20020909 Sirki Sep02",
+      "jour": "2000-02-03",
+      "photos": 5,
+      "especes": {
+        "chien": 4,
+        "chevre": 1
+      },
+      "verdict": "chien",
+      "raisons": [
+        "majorité de la scène : chien (4) contre chevre (1)",
+        "second regard (YOLO) : chien sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "apa\\2002\\20020909 Sirki Sep02\\120-2092_Eingang zur Höhle.JPG"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2004\\20040425 SanBorjaTriniSRZ",
+      "jour": "2004-04-26",
+      "photos": 2,
+      "especes": {
+        "cheval": 1,
+        "vache": 1
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : cheval sur 1 photo(s)"
+      ],
+      "divergentes": [
+        "Photos Papa\\2004\\20040425 SanBorjaTriniSRZ\\025_VacasCebu.jpg"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2004\\20041204 Ajuankota_Dic04",
+      "jour": "2004-12-04",
+      "photos": 9,
+      "especes": {
+        "chien": 5,
+        "oiseau": 4
+      },
+      "verdict": null,
+      "raisons": [
+        "second regard (YOLO) : chien sur 2 photo(s)"
+      ],
+      "divergentes": [
+        "os\\Photos Papa\\2004\\20041204 Ajuankota_Dic04\\36Vogelflug.jpg",
+        "os\\Photos Papa\\2004\\20041204 Ajuankota_Dic04\\37Vogelflug.jpg",
+        "hotos\\Photos Papa\\2004\\20041204 Ajuankota_Dic04\\43Gansos.jpg",
+        "hotos\\Photos Papa\\2004\\20041204 Ajuankota_Dic04\\76Gansos.jpg"
+      ]
+    }
+  ],
+  "propositions": [
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2015\\07 Mariage DaniNours\\Video Mike & Flo",
+      "jour": "2015-07-05",
+      "garder": "chat",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2015\\07 Mariage DaniNours\\Video Mike & Flo\\Schlounki & Coeur (10).jpg"
+      ],
+      "raisons": [
+        "majorité de la scène : chat (12) contre poule (1)",
+        "second regard (YOLO) : chat sur 2 photo(s)"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2020",
+      "jour": "2020-08-14",
+      "garder": "chat",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2020\\20200814_134459.jpg"
+      ],
+      "raisons": [
+        "majorité de la scène : chat (5) contre chien (1)",
+        "second regard (YOLO) : chat sur 5 photo(s)"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021",
+      "jour": "2021-04-17",
+      "garder": "cheval",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210417_150448.jpg",
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210417_150449.jpg",
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210417_150453.jpg",
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210417_150455.jpg",
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210417_150456.jpg",
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210417_150458.jpg"
+      ],
+      "raisons": [
+        "majorité de la scène : cheval (25) contre chevre (4)",
+        "second regard (YOLO) : cheval sur 22 photo(s)"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021",
+      "jour": "2021-06-29",
+      "garder": "oiseau",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210629_155904.jpg",
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210629_155906.jpg",
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210629_155916.jpg",
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2021\\20210629_155945.jpg"
+      ],
+      "raisons": [
+        "majorité de la scène : oiseau (7) contre canard (3)",
+        "second regard (YOLO) : oiseau sur 5 photo(s)"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2022",
+      "jour": "2022-07-25",
+      "garder": "oiseau",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2022\\20220725_153857.jpg",
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2022\\20220725_172342.jpg"
+      ],
+      "raisons": [
+        "majorité de la scène : oiseau (7) contre cheval (1)",
+        "second regard (YOLO) : oiseau sur 4 photo(s)"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2022",
+      "jour": "2022-08-06",
+      "garder": "oiseau",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2022\\20220806_155821.jpg"
+      ],
+      "raisons": [
+        "majorité de la scène : oiseau (8) contre poule (1)",
+        "second regard (YOLO) : oiseau sur 6 photo(s)"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2026",
+      "jour": "2026-06-28",
+      "garder": "chat",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\2026\\20260628_005304.jpg"
+      ],
+      "raisons": [
+        "majorité de la scène : chat (5) contre chien (1)",
+        "second regard (YOLO) : chat sur 5 photo(s)"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\Calinous",
+      "jour": "2021-07-31",
+      "garder": "chat",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Mike\\Calinous\\20210731_094825.jpg"
+      ],
+      "raisons": [
+        "majorité de la scène : chat (4) contre chien (1)",
+        "second regard (YOLO) : chat sur 3 photo(s)"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2002\\20020411 Mutz\\sus Hijos",
+      "jour": "2001-10-17",
+      "garder": "chien",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2002\\20020411 Mutz\\sus Hijos\\112-1202_IMG.JPG"
+      ],
+      "raisons": [
+        "majorité de la scène : chien (5) contre chat (3)",
+        "second regard (YOLO) : chien sur 5 photo(s)"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2002\\20020706 Alto Achumani",
+      "jour": "2002-07-06",
+      "garder": "chien",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2002\\20020706 Alto Achumani\\118-1822_Huayna Llamas.JPG"
+      ],
+      "raisons": [
+        "majorité de la scène : chien (3) contre mouton (1)",
+        "second regard (YOLO) : chien sur 3 photo(s)"
+      ]
+    },
+    {
+      "dossier": "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2002\\20020909 Sirki Sep02",
+      "jour": "2000-02-03",
+      "garder": "chien",
+      "photos_a_corriger": [
+        "\\\\NAS-Bremblens\\home\\Photos\\Photos Papa\\2002\\20020909 Sirki Sep02\\120-2092_Eingang zur Höhle.JPG"
+      ],
+      "raisons": [
+        "majorité de la scène : chien (4) contre chevre (1)",
+        "second regard (YOLO) : chien sur 2 photo(s)"
+      ]
+    }
+  ]
+}

@@ -17,6 +17,37 @@ méthode dans `eval/METHODE.md` ; le chantier performance dans
 
 ---
 
+## L'AUTO-CORRECTEUR DE TAGS (12/12) — détecteur livré, correction à câbler
+
+Le 6ᵉ axe a rendu visible ce que le tagueur écrit de travers. Le défaut n'est
+pas « il se trompe » mais **« il n'est pas constant »** : le même mur,
+photographié le même jour, est appelé chauve-souris, oiseau et chouette. Une
+erreur demande un œil ; une incohérence se calcule.
+
+**Livré** : `coherence_tags.py` (règle PURE) et
+`mesure_incoherence_tagueur.py` (le banc). Trois règles successives, chacune
+RÉFUTÉE par la mesure avant d'être remplacée — calendrier → pixels →
+ensembles disjoints —, puis une quatrième correction parce que le banc ne
+retrouvait pas son propre cas fondateur (il datait par EXIF seul).
+
+**L'état du fonds** : 4 285 photos datées nommant une espèce, 1 878 scènes,
+**29 groupes contradictoires**, **33 photos divergentes**. L'arbitre en
+tranche **3** seul, **26** partent chez l'humain.
+
+**Ce qui reste — la CORRECTION, et elle appartient au serveur.** L'index a un
+écrivain unique : un banc ne peut pas réécrire `kw_fr`. Il faut donc
+(a) une route qui applique une proposition, **réversible et journalisée**,
+sur le modèle de l'attribution des noms ; (b) un écran qui montre le groupe,
+ses mots, et laisse l'humain trancher les 26 ; (c) un second regard pour les
+espèces que YOLO ne connaît pas — c'est là que le re-tagging incrémental
+reprend sa place, sur une liste de 33 photos au lieu de 43 000.
+
+**Ne pas élargir la liste des familles avant d'avoir corrigé celles-là** : 22
+familles suffisent à nourrir un premier geste, et un plancher qu'on traite
+vaut mieux qu'un inventaire qu'on admire.
+
+---
+
 ## Le 6ᵉ axe — LES MOTS ÉCRITS (12/12, demande de Mike)
 
 Mike cherche « chauve-souris » et n'obtient rien. Le mot EST dans l'index :

@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+La COHÉRENCE des tags — une scène, un sujet, un seul mot
+──────────────────────────────────────────────────────────────────────────────
+
+CE QUE LE 12/12 A MONTRÉ
+
+Le 6ᵉ axe (les mots écrits) a rendu cherchable ce que le tagueur écrit — et du
+même coup VISIBLE ce qu'il écrit de travers. Les 15 photos de
+`q=chauve-souris`, dépouillées une par une : 1 vraie chauve-souris, 4 symboles
+justes (lampe, ombre), 1 porte-clés… et **9 fois le même mur**, photographié
+le 10 mai 2026 devant lequel posent Sissi, Val et Flo. Sur ces neuf, le
+tagueur écrit « chauve-souris » 4 fois, « oiseau » 3 fois, « chouette » 2 fois
+— et trois photos portent DEUX de ces mots à la fois.
+
+**Le défaut n'est donc pas « il se trompe », c'est « il n'est pas CONSTANT ».**
+Et c'est une très bonne nouvelle : une erreur demande un œil humain, une
+INCOHÉRENCE se calcule. Le même sujet, photographié cinq fois de suite, ne
+change pas d'espèce entre deux déclenchements.
+
+LA RÈGLE, ET CE QU'ELLE REFUSE DE FAIRE
+
+  * **Une SCÈNE** = un dossier, un jour. C'est la plus petite unité où l'on
+    peut affirmer « c'est le même sujet » sans regarder l'image. Deux dossiers
+    différents le même jour font deux scènes : mieux vaut rater une
+    incohérence que d'en inventer une.
+  * **Une INCOHÉRENCE** = dans une scène, au moins deux ESPÈCES nommées qui ne
+    sont pas la même bête. « chouette » et « hibou » ne comptent pas (même
+    famille) ; « chouette » et « chauve-souris », si.
+  * **L'ARBITRE ne tranche que s'il a DEUX raisons** : la majorité des photos
+    de la scène, et un second regard INDÉPENDANT (YOLO) qui ne la contredit
+    pas. C'est la leçon du 20/08 : la concordance de deux regards vaut mieux
+    qu'un score de confiance. Quand les deux se contredisent, ou que la
+    majorité est trop mince, **il REFUSE** et laisse la scène à l'humain.
+  * **Il ne corrige RIEN lui-même.** Il propose. L'écriture dans l'index passe
+    par le serveur, écrivain unique, et reste un geste réversible — le projet
+    a déjà rejeté un correcteur automatique le 08/08 (18 % de faux rejets) :
+    ce n'est pas l'intelligence qui manquait, c'est le droit de se tromper
+    sans recours.
+
+CE QU'IL NE FAIT PAS
+
+Aucune écriture, aucun NAS, aucun modèle. Module PUR : il reçoit les entrées,
+il rend des propositions. Le banc `mesure_incoherence_tagueur.py` l'appelle
+sur une COPIE de la base ; le serveur l'appellera le jour où l'on câblera la
+correction.
+"""
+
+import re
+import unicodedata
+from collections import Counter, defaultdict
+
+__all__ = ['FAMILLES', 'GENRES', 'ESPECE_PAR_MOT', 'LABEL_YOLO',
+           'MAJORITE_MIN', 'compatibles',
+           'mots_despece', 'scene_de', 'grouper_en_scenes', 'arbitrer',
+           'incoherences', 'sous_scenes', 'SEUIL_MEME_SUJET']
+
+# Les ESPÈCES que le tagueur nomme, et leurs variantes — une famille = une
+# bête. Deux mots d'une même famille ne se contredisent jamais ; deux mots de
+# familles différentes, dans une même scène, sont une incohérence.
+#
+# Cette liste est volontairement COURTE et sûre. Elle ne prétend pas couvrir
+# le vocabulaire (16 479 mots) : elle couvre ce qui se confond. Tout ce qui
+# n'y est pas ne produit aucune alerte — le chiffre rendu est donc un
+# PLANCHER, et le banc le dit.
+FAMILLES = {
+    'chat': ('chat', 'chats', 'chaton', 'chatons', 'chatte'),
+    'chien': ('chien', 'chiens', 'chiot', 'chiots', 'chienne'),
+    'chouette': ('chouette', 'chouettes', 'hibou', 'hiboux'),
+    'chauve-souris': ('chauve-souris', 'chauves-souris'),
+    'oiseau': ('oiseau', 'oiseaux', 'oisillon'),
+    'cheval': ('cheval', 'chevaux', 'poney', 'poneys', 'jument'),
+    'vache': ('vache', 'vaches', 'taureau', 'veau', 'veaux', 'bovin'),
+    'mouton': ('mouton', 'moutons', 'brebis', 'agneau', 'agneaux'),
+    'chevre': ('chevre', 'chevres', 'bouc', 'chevreau'),
+    'lapin': ('lapin', 'lapins', 'lievre'),
+    'ecureuil': ('ecureuil', 'ecureuils'),
+    'renard': ('renard', 'renards'),
+    'cerf': ('cerf', 'cerfs', 'biche', 'biches', 'chevreuil'),
+    'singe': ('singe', 'singes', 'macaque', 'gorille'),
+    'tortue': ('tortue', 'tortues'),
+    'poisson': ('poisson', 'poissons'),
+    'papillon': ('papillon', 'papillons'),
+    'canard': ('canard', 'canards', 'cane', 'caneton'),
+    'poule': ('poule', 'poules', 'coq', 'poussin', 'poulet'),
+    'cygne': ('cygne', 'cygnes'),
+    'ane': ('ane', 'anes', 'anon'),
+    'cochon': ('cochon', 'cochons', 'porc', 'truie'),
+}
+
+# « oiseau » est le GENRE de « chouette » et de « canard » : les opposer
+# crierait au loup sur toute photo d'oiseau un peu bavarde. On ne compare
+# donc jamais un genre à l'une de ses espèces.
+GENRES = {'oiseau': {'chouette', 'canard', 'poule', 'cygne'}}
+
+ESPECE_PAR_MOT = {m: esp for esp, mots in FAMILLES.items() for m in mots}
+
+# Ce que YOLO sait voir, pour celles qu'il sait voir. Son silence ne prouve
+# rien : il ne connaît que six bêtes et ne détecte pas un dessin sur un mur.
+LABEL_YOLO = {'cat': 'chat', 'dog': 'chien', 'bird': 'oiseau',
+              'cow': 'vache', 'horse': 'cheval', 'sheep': 'mouton'}
+
+# En dessous, « la majorité » n'est qu'un écart de une photo : on ne tranche
+# pas un sujet sur un écart de une.
+MAJORITE_MIN = 2
+
+_SEPARE = re.compile(r'[^a-z0-9]+')
+
+
+def _norm(txt):
+    s = unicodedata.normalize('NFD', str(txt or '').lower())
+    return ''.join(c for c in s if unicodedata.category(c) != 'Mn')
+
+
+def mots_despece(entree):
+    """Les ESPÈCES nommées par le tagueur sur cette photo (famille canonique).
+
+    Lit `kw_fr`, `kw_en` et `desc` — les trois sources du 6ᵉ axe. Le mot doit
+    être ENTIER : « chatoyant » n'est pas un chat."""
+    if not isinstance(entree, dict) or entree.get('failed'):
+        return set()
+    texte = _norm(' | '.join(
+        [str(x) for x in (entree.get('kw_fr') or [])] +
+        [str(x) for x in (entree.get('kw_en') or [])] +
+        [entree.get('desc') or '']))
+    jetons = set(_SEPARE.split(texte)) - {''}
+    out = set()
+    for mot, esp in ESPECE_PAR_MOT.items():
+        if _SEPARE.search(mot):            # composé : on cherche la suite
+            if re.search(r'(?<![a-z0-9])' + re.escape(mot) + r'(?![a-z0-9])',
+                         texte):
+                out.add(esp)
+        elif mot in jetons:
+            out.add(esp)
+    return out
+
+
+def compatibles(a, b):
+    """Ces deux espèces peuvent-elles désigner la même bête ?
+
+    Identiques, ou l'une est le GENRE de l'autre. YOLO ne connaît que `bird` :
+    il dit « oiseau » là où le tagueur dit « chouette », et prendre ça pour
+    une contradiction ferait rendre la main sur tous les cas que ce second
+    regard sait justement trancher. Attrapé par un banc, le 12/12."""
+    if a == b:
+        return True
+    for genre, filles in GENRES.items():
+        if a == genre and b in filles:
+            return True
+        if b == genre and a in filles:
+            return True
+    return False
+
+
+def _sans_genre(especes):
+    """Retire un GENRE quand une de ses espèces est présente : « oiseau » et
+    « chouette » sur la même photo ne sont pas deux bêtes."""
+    out = set(especes)
+    for genre, filles in GENRES.items():
+        if genre in out and (out & filles):
+            out.discard(genre)
+    return out
+
+
+def scene_de(cle, epoch, separateur='\\'):
+    """`(dossier, jour)` — l'unité où l'on peut dire « même sujet » sans voir
+    l'image. `None` si la photo n'a pas de date crédible : sans jour, une
+    scène n'existe pas, et deviner en ferait une fausse."""
+    if not epoch:
+        return None
+    import time
+    dossier = cle.replace('/', separateur).rsplit(separateur, 1)[0]
+    return (dossier, time.strftime('%Y-%m-%d', time.localtime(epoch)))
+
+
+def grouper_en_scenes(photos):
+    """`{(dossier, jour): [(clé, {espèces})]}` depuis `[(clé, epoch, entrée)]`."""
+    scenes = defaultdict(list)
+    for cle, epoch, entree in photos:
+        s = scene_de(cle, epoch)
+        if s is None:
+            continue
+        esp = _sans_genre(mots_despece(entree))
+        if esp:
+            scenes[s].append((cle, esp))
+    return scenes
+
+
+def arbitrer(membres, vu_par_yolo=None):
+    """Que faut-il dire de cette scène ? Rend un dict, ou `None` si elle est
+    cohérente.
+
+    `membres` : `[(clé, {espèces})]`. `vu_par_yolo` : `{clé: {espèces}}` — le
+    second regard, qui n'a le droit de parler que de ce qu'il sait voir.
+
+    L'arbitre ne tranche qu'avec DEUX raisons concordantes. Sans quoi il rend
+    `verdict=None` et la scène part chez l'humain : un correcteur qui se
+    trompe sans recours a déjà été rejeté une fois (08/08, 18 % de faux
+    rejets)."""
+    presentes = set()
+    for _c, e in membres:
+        presentes |= e
+    if len(presentes) < 2 or len(membres) < 2:
+        return None                        # cohérente : rien à dire
+
+    # Une CONTRADICTION exige deux photos du même sujet dont les espèces sont
+    # DISJOINTES. Mesuré le 12/12 : sans cette condition, une photo qui dit
+    # « un chat et un chien » suffisait à faire crier la règle — 39 scènes
+    # « chat / chien » dont aucune n'était une incohérence. Elles LISTENT deux
+    # bêtes, elles n'en nomment pas deux fois la même.
+    if not any(not (a & b)
+               for i, (_ca, a) in enumerate(membres)
+               for _cb, b in membres[i + 1:]):
+        return None
+
+    compte = Counter()
+    for _c, e in membres:
+        for x in e:
+            compte[x] += 1
+    classement = compte.most_common()
+    tete, n_tete = classement[0]
+    second, n_second = classement[1]
+
+    yolo = Counter()
+    for cle, _e in membres:
+        for lab in (vu_par_yolo or {}).get(cle, ()):
+            esp = LABEL_YOLO.get(lab)
+            if esp:
+                yolo[esp] += 1
+
+    raisons, verdict = [], None
+    majorite_nette = (n_tete - n_second) >= MAJORITE_MIN
+    if majorite_nette:
+        raisons.append(f"majorité de la scène : {tete} ({n_tete}) "
+                       f"contre {second} ({n_second})")
+    if yolo:
+        vu = yolo.most_common(1)[0][0]
+        if compatibles(vu, tete):
+            raisons.append(f"second regard (YOLO) : {vu} sur "
+                           f"{yolo[vu]} photo(s)")
+        else:
+            # Les deux regards se contredisent : surtout ne pas trancher.
+            raisons.append(f"CONTRADICTION — YOLO voit {vu}, les mots disent "
+                           f"{tete} : l'humain tranche")
+            return {'especes': dict(compte), 'verdict': None,
+                    'raisons': raisons, 'photos': len(membres),
+                    'divergentes': [c for c, e in membres if tete not in e]}
+    if len(raisons) >= 2:
+        verdict = tete
+    elif majorite_nette and not yolo:
+        # Une seule raison : on la DIT, on ne l'applique pas.
+        raisons.append("un seul regard : proposition, pas correction")
+    return {'especes': dict(compte), 'verdict': verdict, 'raisons': raisons,
+            'photos': len(membres),
+            'divergentes': [c for c, e in membres if tete not in e]}
+
+
+# Le cosinus au-dessus duquel deux photos montrent LE MÊME SUJET. Ce n'est
+# pas le seuil des doublons (> 0,98, qui veut dire « la même image ») : on
+# cherche neuf prises du même mur, pas deux copies d'un fichier.
+SEUIL_MEME_SUJET = 0.90
+
+
+def sous_scenes(membres, vecteurs, seuil=SEUIL_MEME_SUJET):
+    """Découpe une scène en groupes de photos qui montrent LE MÊME SUJET.
+
+    **Pourquoi ce découpage existe** (12/12). La première version groupait par
+    dossier et par jour, et trouvait 236 « incohérences » — dont 47 fois
+    « chat / chien ». Une maison qui a un chat et un chien n'est pas
+    incohérente : le calendrier ne dit pas le sujet. Mesuré, réfuté, corrigé
+    le jour même.
+
+    Ce qui dit le sujet, ce sont les PIXELS : deux photos dont les vecteurs
+    SigLIP sont proches montrent la même chose. Neuf prises du même mur se
+    groupent ; le chat du salon et le chien du jardin, non.
+
+    Une photo sans vecteur reste SEULE — elle ne peut contredire personne.
+    `numpy` est importé ICI, pas en tête : ce module doit rester lisible et
+    testable sans lui."""
+    if not vecteurs:
+        return [membres]
+    import numpy as np
+    avec = [(c, e) for c, e in membres if vecteurs.get(c) is not None]
+    sans = [(c, e) for c, e in membres if vecteurs.get(c) is None]
+    if len(avec) < 2:
+        return [[m] for m in membres]
+    V = np.stack([vecteurs[c] for c, _e in avec]).astype(np.float32)
+    n = np.linalg.norm(V, axis=1, keepdims=True)
+    V = V / np.where(n == 0, 1.0, n)
+    S = V @ V.T
+    # Union-find : la proximité se propage (A~B, B~C ⇒ même sujet), ce qui
+    # est exactement ce qu'on veut d'une rafale prise en tournant autour.
+    parent = list(range(len(avec)))
+
+    def racine(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in range(len(avec)):
+        for j in range(i + 1, len(avec)):
+            if S[i, j] >= seuil:
+                ri, rj = racine(i), racine(j)
+                if ri != rj:
+                    parent[rj] = ri
+    groupes = {}
+    for i, m in enumerate(avec):
+        groupes.setdefault(racine(i), []).append(m)
+    return list(groupes.values()) + [[m] for m in sans]
+
+
+def incoherences(photos, vu_par_yolo=None, vecteurs=None,
+                 seuil=SEUIL_MEME_SUJET):
+    """`[(scène, rapport)]` — les groupes de photos du MÊME SUJET qui se
+    contredisent.
+
+    Sans `vecteurs`, la scène entière est jugée d'un bloc — c'est la version
+    du calendrier, qui crie au loup sur toute maison à chat et à chien. Avec,
+    chaque scène est d'abord découpée par ce que montrent les PIXELS."""
+    out = []
+    for scene, membres in sorted(grouper_en_scenes(photos).items()):
+        for groupe in sous_scenes(membres, vecteurs, seuil):
+            r = arbitrer(groupe, vu_par_yolo)
+            if r is not None:
+                out.append((scene, r))
+    return out
