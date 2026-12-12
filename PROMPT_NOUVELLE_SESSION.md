@@ -48,9 +48,13 @@ Fin du 13/12 (nuit), après une revue demandée par Mike, livré :
 - **D — « C'est juste »** : `coherence_laisses.json`, réversible.
 - `a_redecrire` abandonné (re-taguer redit la même erreur).
 
-**Pas encore vu en réel** : un clic de Mike sur « Corriger aussi » (même
-route que *Corriger*, prouvée 7/7) ; *Annuler* ; « C'est juste ».
-Après ses clics : `verifier_xmp_coherence.py` (et `--inverse`).
+**Vu en réel depuis** : Mike a corrigé 31 photos dont les 8 du mur par
+« Corriger aussi » ; XMP 31/31 (contre-épreuve 30/31). Corrigé sur son
+retour : hors du groupe regardé, seul le mot DÉCLARÉ faux se corrige
+(`seulement=`), et la description ne ramène plus une famille retirée au
+détecteur. Il reste **2 groupes**. **Pas encore vu** : *Annuler*, « C'est
+juste ». À faire : les ACCORDS (« chèvre au repos » pour « vaches au
+repos ») — garder au moins le pluriel.
 
 Ensuite : mesurer le seuil 0,78 sur d'autres sujets (Schlounki : une photo
 cochée à 0,80 discutable) ; un détecteur qui se méfie d'un animal

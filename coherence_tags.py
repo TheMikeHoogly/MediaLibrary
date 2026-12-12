@@ -123,10 +123,19 @@ def mots_despece(entree):
     être ENTIER : « chatoyant » n'est pas un chat."""
     if not isinstance(entree, dict) or entree.get('failed'):
         return set()
+    desc = _norm(entree.get('desc') or '')
+    v = entree.get('verdict_espece')
+    if v:
+        # 13/12 : la description n'est pas réécrite, et elle disait encore
+        # l'animal qu'un humain avait déclaré faux — le détecteur le relisait,
+        # le groupe revenait, la photo se « corrigeait » à vide. La
+        # description perd donc les familles retirées ; les MOTS-CLÉS, eux,
+        # restent lus en entier : c'est là qu'un re-tagging réécrirait l'erreur,
+        # et `reappliquer` doit la voir pour la défaire.
+        desc = effacer_mots(desc, mots_retires(v))
     texte = _norm(' | '.join(
         [str(x) for x in (entree.get('kw_fr') or [])] +
-        [str(x) for x in (entree.get('kw_en') or [])] +
-        [entree.get('desc') or '']))
+        [str(x) for x in (entree.get('kw_en') or [])])) + ' | ' + desc
     jetons = set(_SEPARE.split(texte)) - {''}
     out = set()
     for mot, esp in ESPECE_PAR_MOT.items():
@@ -468,7 +477,7 @@ def mot_libre_valide(mot):
     return m
 
 
-def corriger_entree(entree, garder, mot=None):
+def corriger_entree(entree, garder, mot=None, seulement=None):
     """Ce que devient une fiche quand l'humain dit « c'est un `garder` ».
 
     Rend `{'a_corriger', 'kw_fr', 'kw_en', 'xmp_del', 'xmp_add',
@@ -496,6 +505,13 @@ def corriger_entree(entree, garder, mot=None):
     else:
         fautives = sorted(x for x in _precis(mots_despece(entree))
                           if not compatibles(x, garder))
+    if seulement is not None:
+        # Hors du groupe que l'humain a regardé (le même sujet, le tagueur qui
+        # repasse), seules les familles qu'il a DÉCLARÉES fausses se
+        # corrigent. 13/12 : la chambre corrigée poisson → oiseau attirait les
+        # chiens bien réels d'une plage du même jour, parce que « chien »
+        # n'est pas compatible avec « oiseau ».
+        fautives = [x for x in fautives if x in set(seulement)]
     if not fautives:
         return vide
     if aucun:
@@ -554,9 +570,11 @@ def reappliquer(entree, verdict):
     kw_en = list((entree or {}).get('kw_en') or [])
     if not isinstance(verdict, dict):
         return kw_fr, kw_en
+    retire = verdict.get('retire')
     try:
         c = corriger_entree(entree, verdict.get('garder') or '',
-                            verdict.get('mot') or '')
+                            verdict.get('mot') or '',
+                            seulement=retire if retire else None)
     except ValueError:
         return kw_fr, kw_en
     if not c['a_corriger']:

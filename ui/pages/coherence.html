@@ -391,7 +391,7 @@ function proposerVoisins(art, g, garder, mot){
                                     garder: garder, mot: mot})
     .then(function(d){
       if (!d.voisins.length){ art.remove(); majCompte(); return; }
-      rendreSuite(art, g, garder, mot, d.voisins);
+      rendreSuite(art, g, garder, mot, d.voisins, d.retire);
     })
     .catch(function(e){
       msg.className = 'msg erreur';
@@ -405,16 +405,17 @@ function cibleTexte(garder, mot){
        : (mot ? ' en « ' + mot + ' »' : ' : retirer l’animal nommé');
 }
 
-function rendreSuite(art, g, garder, mot, voisins){
+function rendreSuite(art, g, garder, mot, voisins, retire){
   art.dataset.suite = '1';
-  art.__suite = {garder: garder, mot: mot, voisins: voisins};
+  art.__suite = {garder: garder, mot: mot, voisins: voisins, retire: retire || []};
   var h = '<header><span class="jour">' + esc(g.jour) + '</span>' +
     '<span class="dossier">Même sujet</span></header>' +
     '<p class="raisons">Ton verdict vaut pour le sujet. ' + voisins.length +
     ' autre' + (voisins.length > 1 ? 's photos' : ' photo') +
     ' du même jour, proche' + (voisins.length > 1 ? 's' : '') +
     ' à l’image, ' + (voisins.length > 1 ? 'portent' : 'porte') +
-    ' encore un mot que tu viens de déclarer faux. Les plus proches sont ' +
+    ' encore « ' + (retire || []).map(nomEsp).join(', ') + ' », que tu viens de ' +
+    'déclarer faux. Seul ce mot-là sera corrigé. Les plus proches sont ' +
     'cochées ; les autres sont « à regarder ». Décoche ce qui ne montre pas ' +
     'le même sujet.</p><div class="photos">';
   voisins.forEach(function(p, i){
@@ -457,7 +458,8 @@ function etendre(art){
   art.querySelector('[data-etendre]').disabled = true;
   msg.className = 'msg';
   msg.textContent = 'Correction en cours…';
-  poster('/api/coherence/appliquer', {cles: cles, garder: s.garder, mot: s.mot})
+  poster('/api/coherence/appliquer', {cles: cles, garder: s.garder, mot: s.mot,
+                                      seulement: s.retire})
     .then(function(d){
       montrerToast(d.corrigees + ' autre' + (d.corrigees > 1 ? 's photos corrigées' : ' photo corrigée') +
         cibleTexte(s.garder, s.mot) + '.', defaireCorrection);

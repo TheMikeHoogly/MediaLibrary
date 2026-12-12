@@ -6110,7 +6110,8 @@ def coherence_groupes(forcer=False):
     return res
 
 
-def appliquer_coherence(cles, garder, dry=False, par=None, mot=None):
+def appliquer_coherence(cles, garder, dry=False, par=None, mot=None,
+                        seulement=None):
     """L'humain a dit « c'est un `garder` » : corrige les photos `cles`.
 
     `garder` vide : ce n'est AUCUNE des bêtes nommées (13/12, deux ours en
@@ -6125,6 +6126,12 @@ def appliquer_coherence(cles, garder, dry=False, par=None, mot=None):
     except ValueError as ex:
         return {'ok': False, 'error': str(ex)}
     quoi = garder or ('mot:' + mot if mot else 'aucun')
+    # Étendre un verdict au même sujet ne corrige QUE ce qui a été déclaré
+    # faux sur le groupe regardé (`voisins_du_verdict` le rend).
+    if seulement is not None:
+        seulement = [str(x) for x in seulement]
+        if not seulement or any(x not in ct.FAMILLES for x in seulement):
+            return {'ok': False, 'error': "familles à retirer invalides."}
     cles = list(dict.fromkeys(str(c) for c in (cles or []) if c))
     if not cles:
         return {'ok': False, 'error': "aucune photo choisie."}
@@ -6138,7 +6145,7 @@ def appliquer_coherence(cles, garder, dry=False, par=None, mot=None):
         if not isinstance(e, dict) or e.get('failed'):
             absentes += 1
             continue
-        c = ct.corriger_entree(e, garder, mot)
+        c = ct.corriger_entree(e, garder, mot, seulement=seulement)
         if c['a_corriger']:
             a_faire.append((k, e, c))
         else:
@@ -6229,6 +6236,17 @@ def voisins_du_verdict(cles_ref, garder, mot=None, limite=60):
     ref = [str(c) for c in (cles_ref or []) if c]
     if not ref:
         return {'ok': False, 'error': "aucune photo de référence."}
+    # Ce que l'humain a DÉCLARÉ faux sur les photos de référence — et rien
+    # d'autre. 13/12 : sans ça, la chambre corrigée poisson → oiseau
+    # proposait les chiens d'une plage du même jour.
+    retire = set()
+    for k in ref:
+        v = (STORE.data.get(k) or {}).get('verdict_espece')
+        if isinstance(v, dict):
+            retire |= set(v.get('retire') or ())
+    if not retire:
+        return {'ok': True, 'voisins': [], 'examinees': 0, 'retire': [],
+                'pourquoi': "aucune espèce déclarée fausse sur ces photos."}
 
     def jour(k):
         e = STORE.data.get(k)
@@ -6260,8 +6278,11 @@ def voisins_du_verdict(cles_ref, garder, mot=None, limite=60):
             continue
         if not ct.mots_despece(e):
             continue
+        if not (ct.mots_despece(e) & retire):
+            continue
         try:
-            if not ct.corriger_entree(e, garder, mot)['a_corriger']:
+            if not ct.corriger_entree(e, garder, mot,
+                                      seulement=retire)['a_corriger']:
                 continue
         except ValueError:
             continue
@@ -6283,7 +6304,7 @@ def voisins_du_verdict(cles_ref, garder, mot=None, limite=60):
                         k, safe='')})
     out.sort(key=lambda x: -x['sim'])
     return {'ok': True, 'voisins': out[:limite], 'examinees': examinees,
-            'tronque': len(out) > limite,
+            'tronque': len(out) > limite, 'retire': sorted(retire),
             'ecartees': sorted(ecartees, key=lambda x: -x['sim'])[:limite]}
 
 
@@ -17273,7 +17294,8 @@ class Handler(BaseHTTPRequestHandler):
             res = appliquer_coherence(d.get('cles') or [], d.get('garder'),
                                       dry=bool(d.get('dry')),
                                       par=utilisateur_vu(),
-                                      mot=d.get('mot'))
+                                      mot=d.get('mot'),
+                                      seulement=d.get('seulement'))
         elif path == '/api/coherence/annuler':
             res = annuler_coherence()
         elif path == '/api/coherence/voisins':

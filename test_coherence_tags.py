@@ -332,6 +332,41 @@ class LaRechercheOublieLeMotRetire(unittest.TestCase):
                          'chateau | chat-huant')
 
 
+class SeulementCeQueLHumainADeclareFaux(unittest.TestCase):
+    """13/12, vu par Mike : la chambre corrigee poisson -> oiseau proposait
+    les chiens d'une plage du meme jour. Hors du groupe regarde, seule la
+    famille DECLAREE fausse se corrige."""
+
+    def test_un_vrai_chien_n_est_pas_un_poisson(self):
+        e = photo(['chien noir', 'plage'])
+        self.assertTrue(ct.corriger_entree(e, 'oiseau')['a_corriger'],
+                        "sans restriction, la regle le prendrait")
+        self.assertFalse(ct.corriger_entree(e, 'oiseau',
+                                            seulement=['poisson'])['a_corriger'])
+
+    def test_le_tagueur_qui_repasse_ne_touche_qu_au_retire(self):
+        v = ct.verdict_de('oiseau', '', ['poisson'])
+        kw_fr, _ = ct.reappliquer(photo(['peinture poisson', 'chien']), v)
+        self.assertEqual(kw_fr, ['peinture oiseau', 'chien'])
+
+
+class LaDescriptionNeRameneRien(unittest.TestCase):
+    """13/12 : DaniNours (15) s'est << corrigee >> deux fois -- sa description
+    disait encore << chien >> et le detecteur la relisait."""
+
+    def test_le_mot_retire_dans_la_description_ne_compte_plus(self):
+        e = photo(['ours en peluche'], desc='Un chien blanc et bleu.')
+        e['verdict_espece'] = ct.verdict_de('', 'ours en peluche', ['chien'])
+        self.assertEqual(ct.mots_despece(e), set())
+        self.assertFalse(ct.corriger_entree(e, '', 'ours en peluche')['a_corriger'])
+
+    def test_mais_le_meme_mot_REVENU_dans_les_mots_cles_se_voit(self):
+        e = photo(['chien blanc'], desc='Un chien.')
+        e['verdict_espece'] = ct.verdict_de('chat', '', ['chien'])
+        self.assertEqual(ct.mots_despece(e), {'chien'},
+                         "un retag qui le reecrit doit etre defait")
+
+
 class LeCasDuMurDeSissi(unittest.TestCase):
     """Le cas reel du 12/12, reconstitue : un mur photographie neuf fois,
     appele chauve-souris 4 fois, oiseau 3 fois, chouette 2 fois."""

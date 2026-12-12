@@ -71,6 +71,13 @@ d'autres sujets ; le détecteur pourrait se méfier d'un animal accompagné de
 « peluche », « masque », « peinture », « silhouette » (4 des 6 premières
 corrections portaient sur une REPRÉSENTATION).
 
+Fin de nuit : 31 photos corrigées par Mike (XMP 31/31), il reste **2
+groupes**. Corrigé sur ce qu'il a vu : hors du groupe regardé, seul le mot
+DÉCLARÉ faux se corrige (la chambre attirait les chiens d'une plage). **À
+faire** : les ACCORDS — « vaches au repos » est devenu « chèvre au repos »,
+« petit chiot » « petit chèvre » ; garder au moins le pluriel (la famille
+connaît ses formes plurielles).
+
 ## Le 6ᵉ axe — LES MOTS ÉCRITS (12/12, demande de Mike)
 
 Mike cherche « chauve-souris » et n'obtient rien. Le mot EST dans l'index :
