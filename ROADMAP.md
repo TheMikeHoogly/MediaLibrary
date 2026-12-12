@@ -48,8 +48,10 @@ Mesuré sur les 44 430 entrées réelles : index **3,3 s**, requête **0,05 à
 **15** photos de « chauve-souris », **100 %** de rappel sur les quatre mots
 essayés, la section « ce que la recherche ne rend pas » est VIDE. Et la PAGE
 servie porte bien `"mots_ecrits": 15` et `"mots": ["chauve-souris"]` — la
-courroie est vérifiée jusqu'au gabarit. Seul le RENDU à l'écran n'a pas été
-vu : Chrome reste muet.
+courroie est vérifiée jusqu'au gabarit. **VU À L'ÉCRAN** enfin, le 12/12 : la ligne
+annonce « 1500 photo(s) — **15 portent « chauve-souris »** · chauve-souris »,
+et la photo des Seychelles sort au **10ᵉ** rang. Chrome n'était pas cassé :
+deux navigateurs sont enregistrés sur le compte et je pilotais l'autre.
 
 Il a fallu pour cela rouvrir l'œil : Chrome a cessé d'atteindre la page le
 même jour (six tentatives — et ce n'était **ni le serveur ni le réseau**,

@@ -56,6 +56,7 @@
 
 | Idée / piste | Verdict | Raison |
 |---|---|---|
+| **Le 6ᵉ axe rend VISIBLES les erreurs du tagueur** | **CONSTAT** (12/12) | `q=chauve-souris` rend 15 photos ; la vraie chauve-souris des Seychelles en est une, mais **la plupart des autres montrent une CHOUETTE** — un mur décoratif devant lequel pose Sissi, que le tagueur décrit « un mur décoratif montrant une chauve-souris perchée sur du bois », et qu'il appelle « chouette » sur la photo d'à côté. La recherche est FIDÈLE : elle rend ce qui est écrit. C'est la description qui se trompe, et jusqu'ici personne ne pouvait le voir — chercher un mot écrit était impossible. **Un axe qui lit ce que le modèle écrit est aussi un instrument de contrôle du modèle** : c'est la matière du chantier 16 (re-tagging incrémental), et le premier cas concret où un humain peut corriger ce qu'il voit. |
 | Injecter les noms dans le prompt | **REJETÉ** (31/07) | Ignoré 84 % du temps, ×2,6. Le LLM décrit, il n'identifie pas. |
 | **Re-passe de tagging (~50 h GPU)** | **CLOSE** (16/08, `docs/PROTOCOLE_3B_TAGGING.md`) | 147 paires en aveugle : V2CTX préféré 63,9 %, hallucinations DOUBLÉES. |
 | V2CTX (prompt de PROD) hallucine plus que V0 | **OUVERT** (16/08) | Le banc mesurait la re-passe ; il a mesuré le prompt EN PROD. Adopté sur un 25-15, il DOUBLE les hallucinations. |

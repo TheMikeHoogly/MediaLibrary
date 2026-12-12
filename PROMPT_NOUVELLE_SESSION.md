@@ -52,14 +52,17 @@ onze bancs dans `test_jeton_banc.py`.
 1. **Vérifier l'état réel** : `.git/HEAD`, `.git/logs/HEAD`,
    `.git/logs/refs/heads/main`, puis `_etat_git.json`.
 2. **Ce qui reste du 12/12** :
-   - **Chrome ne voit toujours pas la page.** Le jeton a porté plus loin que
-     prévu : `/files` en fait partie, donc la PAGE SERVIE est vérifiable — on
-     y lit `"mots_ecrits": 15` et `"mots": ["chauve-souris"]`. Ce qui reste
-     non vu, c'est le RENDU à l'écran. Permission de site à re-donner dans
-     l'extension, probablement.
-     **Au passage, la barrière « localhost » s'est prouvée toute seule** :
-     le même banc lancé sur `--hote 192.168.0.13` recevait la page de
-     connexion, et sur `--hote 127.0.0.1` la vraie galerie.
+   - **Chrome : rien n'était cassé, je pilotais le MAUVAIS navigateur.**
+     Six échecs, deux redémarrages, une page d'erreur même sur la racine — et
+     la cause était écrite dans l'amorce précédente : **deux navigateurs sont
+     enregistrés sur le compte, il faut choisir celui de `MSI-Mike`**.
+     `list_connected_browsers` d'abord, TOUJOURS ; `isLocal` ne suffit pas,
+     les deux le sont. Une fois le bon choisi, la page s'est affichée du
+     premier coup. *Un piège écrit mais pas appliqué coûte autant qu'un piège
+     inconnu.*
+     **Et la barrière « localhost » du jeton s'est prouvée toute seule** : le
+     même banc lancé sur `--hote 192.168.0.13` recevait la page de connexion,
+     sur `--hote 127.0.0.1` la vraie galerie.
    - **L'agent git est MUET pendant qu'il travaille** (§ 2).
 
 ## 2. LE SUJET DE LA PROCHAINE SESSION — l'agent git est MUET
