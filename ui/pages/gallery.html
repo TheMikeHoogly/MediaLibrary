@@ -579,6 +579,12 @@ __FOLDERS__
     // restreint en silence passe pour un fonds pauvre.
     if (d.especes && d.especes.length)
       bouts.push('espece : ' + d.especes.join(' + '));
+    // 6e axe : ce que la mediatheque a ECRIT. On le dit AVANT le sens, parce
+    // que c'est une certitude la ou SigLIP ne donne qu'une ressemblance.
+    if (d.mots_ecrits)
+      bouts.push(d.mots_ecrits + ' portent ' +
+                 (d.mots || []).map(function(m) { return '\u00ab ' + m + ' \u00bb'; })
+                   .join(' et '));
     if (d.especes_inconnues && d.especes_inconnues.length)
       bouts.push('espece inconnue : ' + d.especes_inconnues.join(', ')
                  + ' (aucune photo)');

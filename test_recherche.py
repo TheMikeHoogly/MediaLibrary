@@ -610,5 +610,58 @@ class LesJetonsDAxe(unittest.TestCase):
         self.assertEqual(reste, ', endormie')
 
 
+
+class TestMotsEcrits(unittest.TestCase):
+    """Le 6ᵉ axe : les mots que la médiathèque a ÉCRITS (12/12).
+
+    La règle est PURE ici ; l'index et son écho sont testés dans
+    `test_mots_ecrits`. Ce qui se joue à ce niveau, c'est quels mots d'une
+    phrase valent d'être cherchés tels quels, et ce que « porter un mot »
+    veut dire."""
+
+    def test_les_mots_vides_ne_sont_pas_cherches(self):
+        self.assertEqual(r.mots_cherchables('un chat sur le canapé'),
+                         ['chat', 'canape'])
+
+    def test_le_mot_compose_reste_entier(self):
+        self.assertEqual(r.mots_cherchables('une chauve-souris'),
+                         ['chauve-souris'])
+
+    def test_les_elisions_tombent(self):
+        self.assertEqual(r.mots_cherchables("l'eau et d'hiver"),
+                         ['eau', 'hiver'])
+
+    def test_les_mots_trop_courts_et_les_nombres_tombent(self):
+        # L'année a son propre axe ; « or » rendrait tout et ne dit rien.
+        self.assertEqual(r.mots_cherchables('or 2015 mer'), ['mer'])
+
+    def test_pas_de_doublon(self):
+        self.assertEqual(r.mots_cherchables('chat chat CHAT'), ['chat'])
+
+    def test_chateau_ne_porte_pas_chat(self):
+        self.assertFalse(r.porte_le_mot('un chateau de la loire', 'chat'))
+        self.assertTrue(r.porte_le_mot('un chat gris', 'chat'))
+
+    def test_la_suite_exacte_pour_un_compose(self):
+        self.assertTrue(r.porte_le_mot('une chauve-souris dort',
+                                       'chauve-souris'))
+        # Un homme chauve à côté d'une souris n'est pas une chauve-souris.
+        self.assertFalse(r.porte_le_mot('un homme chauve tient une souris',
+                                        'chauve-souris'))
+
+    def test_tous_les_mots_est_un_ET(self):
+        txt = 'un chat endormi sur le canape'
+        self.assertTrue(r.porte_tous_les_mots(txt, ['chat', 'canape']))
+        self.assertFalse(r.porte_tous_les_mots(txt, ['chat', 'palmier']))
+
+    def test_jetons_du_texte_decoupe_les_composes(self):
+        self.assertEqual(r.jetons_du_texte('chauve-souris'),
+                         {'chauve', 'souris'})
+
+    def test_texte_vide(self):
+        self.assertEqual(r.mots_cherchables(''), [])
+        self.assertFalse(r.porte_le_mot('', 'chat'))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

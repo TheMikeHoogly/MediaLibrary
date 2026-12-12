@@ -1635,6 +1635,25 @@ gzip niveau 6 ≈ 0,5 s — le niveau 1 rendrait ~270 ms contre +0,9 Mo, à
 juger pour les comptes distants), `gabarit`, `marques`, `index`, `motifs`.
 Tout croît avec le nombre de fiches : c'est la vraie pagination qui reste.
 
+### 3.29 Le 6ᵉ axe : **0,05 à 0,2 ms** par mot écrit — livré le 12/12
+
+Trois formes ont été mesurées sur les 44 430 entrées avant d'en câbler une :
+
+| forme | mémoire | par requête | juste ? |
+|---|---|---|---|
+| A — clé → jetons | 104 Mo | 21 ms | **non** : le trait d'union coupe « chauve-souris » en deux |
+| B — clé → texte, regex | 12 Mo | 193 ms | oui, mais lent à chaque requête |
+| C — index inversé | 61 Mo | **0,2 ms** | oui **après** vérification de la suite |
+
+Câblé : **C pour réduire, B pour vérifier**. L'index inversé rend les
+candidats en une fraction de milliseconde ; la suite exacte n'est contrôlée
+que sur le texte des candidats — quelques dizaines d'entrées. Bâtie : 3,3 s,
+une seule fois, puis tenue à jour par l'ÉCHO du magasin (`STORE._echo`), qui
+ne retouche que les clés écrites depuis le dernier passage.
+
+Et un raccourci qui ne coûte rien : quand la tête suffit à remplir la page,
+**aucun encodage n'a lieu** — pas de GPU du tout pour « chauve-souris ».
+
 ## 4. Ce qui a été vérifié et qui va bien
 
 À ne pas rouvrir sans raison neuve :

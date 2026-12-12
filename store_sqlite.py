@@ -100,6 +100,15 @@ class TrackedEntry(dict):
         st = self._store
         if st is not None:
             st._dirty.add(self._key)
+            # ÉCHO : un journal de clés TOUCHÉES que d'autres index peuvent
+            # vider à leur rythme. `_dirty` ne convient pas — il est purgé à
+            # chaque sauvegarde, donc un lecteur qui passe après elle ne voit
+            # rien et se croit à jour. L'écho, lui, n'est vidé que par celui
+            # qui l'a posé (12/12 : l'index des MOTS ÉCRITS, qui coûte 4,5 s
+            # à rebâtir et ne peut pas l'être à chaque photo taguée).
+            ech = getattr(st, '_echo', None)
+            if ech is not None:
+                ech.add(self._key)
 
     def __setitem__(self, k, v):
         super().__setitem__(k, v)
@@ -194,6 +203,9 @@ class TrackedDict(dict):
         neuve = k not in self
         super().__setitem__(k, self._wrap(k, v))
         self._store._dirty.add(k)
+        ech = getattr(self._store, '_echo', None)
+        if ech is not None:
+            ech.add(k)
         if neuve:
             r = self._reg()
             if r is not None:
@@ -203,6 +215,9 @@ class TrackedDict(dict):
         super().__delitem__(k)
         self._store._supprimes.add(k)
         self._store._dirty.discard(k)
+        ech = getattr(self._store, '_echo', None)
+        if ech is not None:
+            ech.add(k)
         r = self._reg()
         if r is not None:
             r.cle_retiree(k)

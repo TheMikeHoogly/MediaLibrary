@@ -6933,6 +6933,128 @@ def _sans_date_sure(cle, e, ep=recherche.A_CALCULER):
         return 1
 
 
+# ─── Les MOTS ÉCRITS — 6ᵉ axe (12/12/2026) ──────────────────────────────────
+#
+# Ce que la médiathèque a ÉCRIT sur une photo — `kw_fr`, `kw_en`, `desc` —
+# n'était lu par aucun axe : tout partait à SigLIP, qui compare aux PIXELS.
+# « chauve-souris » : 15 photos portent le mot, aucune ne sortait.
+#
+# Trois formes ont été mesurées le 12/12 sur les 44 430 entrées :
+#   A. clé → jetons   : 104 Mo, 21 ms  — et RATE « chauve-souris » (le trait
+#                       d'union coupe le mot en deux dans un ensemble) ;
+#   B. clé → texte    :  12 Mo, 193 ms — juste, mais lent à chaque requête ;
+#   C. index inversé  :  61 Mo, 0,2 ms — juste APRÈS vérification de la suite.
+# On prend **C pour réduire, B pour vérifier** : l'index inversé rend les
+# candidats en une fraction de milliseconde, puis la suite exacte est
+# contrôlée sur le texte des SEULS candidats. Un homme chauve à côté d'une
+# souris ne passe pas.
+_MOTS_INDEX = {'inv': None, 'txt': None, 'bati_a': 0.0, 'bati_s': 0.0}
+_MOTS_LOCK = threading.Lock()
+
+
+def _texte_ecrit(e):
+    """Tout ce que la médiathèque a écrit sur une photo, en un texte normalisé.
+
+    `kw_en` est lu comme `kw_fr` : le tagueur y a laissé « bat » là où le
+    français dit « chauve-souris », et oublier l'anglais RETIRERAIT des photos
+    trouvables — un retrait doit venir d'un humain, jamais d'un refactoring."""
+    if not isinstance(e, dict) or e.get('failed'):
+        return None
+    return recherche.normaliser_mots(' | '.join(
+        [str(x) for x in (e.get('kw_fr') or [])] +
+        [str(x) for x in (e.get('kw_en') or [])] +
+        [e.get('desc') or '']))
+
+
+def _mots_retirer(inv, cle, texte):
+    for j in recherche.jetons_du_texte(texte):
+        s = inv.get(j)
+        if s is not None:
+            s.discard(cle)
+            if not s:
+                inv.pop(j, None)
+
+
+def _mots_ajouter(inv, cle, texte):
+    for j in recherche.jetons_du_texte(texte):
+        inv.setdefault(j, set()).add(cle)
+
+
+def _index_des_mots():
+    """`(inv, txt)` — l'index des mots écrits, bâti à la DEMANDE puis tenu à
+    jour par l'ÉCHO du magasin (`STORE._echo`).
+
+    Le bâtir coûte 4,5 s : le refaire à chaque photo taguée serait absurde, et
+    un simple délai le rendrait MENTEUR (« 15 photos portent le mot » alors
+    qu'une seizième vient d'être taguée). L'écho donne les clés touchées
+    depuis la dernière fois — on ne retouche QUE celles-là."""
+    with _MOTS_LOCK:
+        inv, txt = _MOTS_INDEX['inv'], _MOTS_INDEX['txt']
+        if inv is None:
+            t0 = time.perf_counter()
+            inv, txt = {}, {}
+            for k, e in list(STORE.data.items()):
+                s = _texte_ecrit(e)
+                if s is None:
+                    continue
+                txt[k] = s
+                _mots_ajouter(inv, k, s)
+            _MOTS_INDEX.update(inv=inv, txt=txt, bati_a=time.time(),
+                               bati_s=round(time.perf_counter() - t0, 2))
+            try:
+                STORE._echo = set()          # l'écho commence APRÈS la bâtie
+            except Exception:                                 # noqa: BLE001
+                pass
+            return inv, txt
+        echo = getattr(STORE, '_echo', None)
+        if echo:
+            # On ÉCHANGE l'ensemble au lieu de le vider : un worker qui écrit
+            # pendant qu'on le parcourt dépose sa clé dans le NEUF, et elle
+            # sera traitée au tour suivant. Vider après lecture perdrait
+            # exactement ces clés-là — celles d'une photo taguée à l'instant.
+            touchees, STORE._echo = echo, set()
+            for k in touchees:
+                ancien = txt.pop(k, None)
+                if ancien is not None:
+                    _mots_retirer(inv, k, ancien)
+                s = _texte_ecrit(STORE.data.get(k))
+                if s is not None:
+                    txt[k] = s
+                    _mots_ajouter(inv, k, s)
+        return inv, txt
+
+
+def _cles_portant_les_mots(mots, restreindre=None):
+    """Clés dont le texte ÉCRIT porte TOUS ces mots, en mot entier.
+
+    L'index inversé réduit sur les jetons simples (« chauve » ET « souris »),
+    puis la SUITE exacte est vérifiée sur le texte des seuls candidats."""
+    if not mots:
+        return set()
+    inv, txt = _index_des_mots()
+    cands = None
+    composes = []
+    for mot in mots:
+        parts = [p for p in recherche.jetons_du_texte(mot)] or [mot]
+        s = None
+        for p in sorted(parts, key=lambda x: len(inv.get(x, ()))):
+            s = set(inv.get(p, ())) if s is None else (s & inv.get(p, set()))
+            if not s:
+                break
+        cands = (s or set()) if cands is None else (cands & (s or set()))
+        if len(parts) > 1:
+            composes.append(mot)
+        if not cands:
+            return set()
+    if restreindre is not None:
+        cands &= restreindre
+    if composes:
+        cands = {k for k in cands
+                 if recherche.porte_tous_les_mots(txt.get(k, ''), composes)}
+    # Une clé sortie de l'index entre deux échos ne doit pas survivre ici.
+    return {k for k in cands if k in STORE.data}
+
+
 def semantic_search(requete, limite=80, detail=None):
     """Recherche HYBRIDE : noms humains + lieu + PÉRIODE + sens de l'image.
 
@@ -7015,6 +7137,24 @@ def semantic_search(requete, limite=80, detail=None):
         if detail is not None:
             detail['sans_date'] = sans_date
 
+    # ── 6ᵉ axe : les MOTS ÉCRITS, en TÊTE ──────────────────────────────
+    # Ce que la médiathèque a écrit est CERTAIN ; ce que SigLIP rapproche est
+    # une ressemblance. On ne les mélange donc pas : les photos qui portent
+    # les mots passent devant, le sens remplit la suite. C'est une UNION, pas
+    # un filtre — « chat endormi sur le canapé » doit continuer de marcher
+    # quand aucune photo ne porte les trois mots.
+    mots = recherche.mots_cherchables(reste) if reste else []
+    tete = []
+    if mots:
+        portant = _cles_portant_les_mots(mots, candidats)
+        if portant:
+            tete, _sd_tete = recherche.trier_chronologique(
+                ((k, STORE.data.get(k) or {}) for k in sorted(portant)),
+                _epoch_precis, _annee_fiable)
+    if detail is not None:
+        detail['mots'] = mots
+        detail['mots_ecrits'] = len(tete)
+
     if candidats is not None:
         if not candidats:
             return []
@@ -7041,11 +7181,23 @@ def semantic_search(requete, limite=80, detail=None):
                 detail['total'] = len(ordre)
                 detail['tronque'] = max(0, len(ordre) - int(limite))
             return [(k, 1.0) for k in ordre[:limite]]
-        q = encoder_requete(sem, reste, detail)
-        return vs.search(sem.KIND, q, limite=limite, restreindre=candidats)
+    # La tête seule suffit-elle ? Alors on ne charge RIEN : pas d'encodage,
+    # pas de GPU. `espece:` avait déjà ce raccourci ; un mot écrit le mérite
+    # autant — et le total est DIT, sinon la coupe se lirait comme un fonds.
+    if len(tete) >= limite:
+        if detail is not None:
+            detail['total'] = len(tete)
+            detail['tronque'] = len(tete) - int(limite)
+        return [(k, 1.0) for k in tete[:limite]]
 
-    q = encoder_requete(sem, requete, detail)
-    return vs.search(sem.KIND, q, limite=limite)
+    q = encoder_requete(sem, reste if candidats is not None else requete, detail)
+    trouves = vs.search(sem.KIND, q, limite=int(limite) + len(tete),
+                        restreindre=candidats)
+    if not tete:
+        return trouves[:limite]
+    vus = set(tete)
+    suite = [(k, s) for k, s in trouves if k not in vus]
+    return ([(k, 1.0) for k in tete] + suite)[:limite]
 
 
 def similar_by_key(cle, limite=80):
@@ -15620,6 +15772,12 @@ class Handler(BaseHTTPRequestHandler):
              # ferait passer un filtre impossible pour un fonds vide.
              'especes': detail.get('especes', []),
              'especes_inconnues': detail.get('especes_inconnues', []),
+             # 6ᵉ axe : les mots que la médiathèque a ÉCRITS et qui ont été
+             # cherchés tels quels, et combien de photos les portent. Le dire
+             # distingue « SigLIP a rapproché ces images » de « ces photos
+             # portent le mot » — deux certitudes très différentes.
+             'mots': detail.get('mots', []),
+             'mots_ecrits': detail.get('mots_ecrits', 0),
              # Les jetons que le moteur n'a pas su satisfaire, et qui rendent
              # donc ZÉRO photo : `noms_inconnus` porte la valeur (« animal:Zzz
              # »), `axes_inconnus` la seule graphie de l'axe (« couleur »).

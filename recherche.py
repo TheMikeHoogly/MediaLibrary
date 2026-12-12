@@ -617,6 +617,97 @@ def extraire_jetons(requete, axes, resoudre, axe_inconnu_refuse=False):
     return retenus, inconnus, ' '.join(' '.join(morceaux).split())
 
 
+# ─── Les MOTS ÉCRITS — 6ᵉ axe ───────────────────────────────────────────────
+#
+# POURQUOI (12/12/2026). Mike cherche « chauve-souris » et n'obtient rien. Or
+# l'index PORTE le mot : 15 photos, dont celle des Seychelles dont la
+# description dit « Une chauve-souris suspendue dans une cage ». Les cinq axes
+# déterministes savent lire un nom, un lieu, une espèce (six), une période —
+# et tout le RESTE part à SigLIP, qui compare le texte aux PIXELS. Les mots que
+# la médiathèque a écrits elle-même n'étaient consultés par AUCUN axe.
+#
+# Chiffré le 12/12 (`mesure_mots_ecrits.py`) : le tagueur a écrit **16 479**
+# mots distincts ; **15 869** (96,3 %) ne sont ni un nom, ni un lieu, ni une
+# des six espèces, et ils couvrent **40 332** photos. Ce n'est pas le trou
+# d'une chauve-souris, c'est celui du vocabulaire entier.
+#
+# La règle est ici — pure, testable, partagée par le serveur et par les bancs.
+
+# Mots vides : ils ne portent aucune intention et, mis en ET, videraient la
+# tête de résultats sans rien dire. « un chat » doit chercher « chat ».
+MOTS_VIDES = {
+    'un', 'une', 'des', 'du', 'de', 'la', 'le', 'les', 'et', 'ou', 'en', 'au',
+    'aux', 'dans', 'sur', 'sous', 'avec', 'sans', 'par', 'pour', 'chez',
+    'vers', 'qui', 'que', 'quoi', 'dont', 'ce', 'cet', 'cette', 'ces', 'son',
+    'sa', 'ses', 'leur', 'leurs', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes',
+    'notre', 'nos', 'votre', 'vos', 'il', 'elle', 'ils', 'elles', 'on', 'je',
+    'tu', 'nous', 'vous', 'est', 'sont', 'etre', 'ete', 'avoir', 'tres',
+    'plus', 'moins', 'aussi', 'puis', 'alors', 'comme', 'quand', 'tout',
+    'tous', 'toute', 'toutes', 'autre', 'autres', 'meme', 'photo', 'photos',
+    'image', 'images', 'the', 'of', 'in', 'on', 'at', 'and', 'or', 'with',
+    'a', 'an', 'is', 'are', 'this', 'that', 'to', 'for', 'from',
+}
+
+# Trois lettres : « mer », « ski », « bus » comptent ; « or », « il » non. Un
+# mot de deux lettres rend trop et ne dit rien.
+LONGUEUR_MIN = 3
+
+# Ce qui sépare deux mots dans un texte normalisé. Le trait d'union n'en est
+# PAS un pour la requête — « chauve-souris » est UN mot cherché — mais il en
+# est un pour l'index, qui travaille par jetons simples.
+_SEPARE = re.compile(r'[^a-z0-9]+')
+
+# Articles élidés collés au mot : « l'eau », « d'hiver ».
+_ELISION = re.compile(r"^(?:[ldjmtsncq]|qu|jusqu|lorsqu|puisqu)['’]")
+
+
+def normaliser_mots(txt):
+    """Minuscules sans accents — la même normalisation que partout ailleurs."""
+    return sans_accents(str(txt or '').lower())
+
+
+def jetons_du_texte(txt):
+    """Les mots SIMPLES d'un texte, normalisés. Sert à bâtir l'index."""
+    return {j for j in _SEPARE.split(normaliser_mots(txt)) if j}
+
+
+def mots_cherchables(reste):
+    """Les mots d'une requête qui valent la peine d'être cherchés TELS QUELS.
+
+    « une chauve-souris dans une cage » → ['chauve-souris', 'cage'].
+
+    Les mots composés gardent leur forme : c'est la SUITE « chauve-souris »
+    qu'on veut, pas une photo qui montre un homme chauve et une souris. La
+    vérification de la suite se fait sur le texte ; l'index, lui, ne sait que
+    réduire le champ."""
+    out = []
+    for brut in normaliser_mots(reste).split():
+        m = _ELISION.sub('', brut).strip("-'’.,;:!?()[]\"«»")
+        if len(m) < LONGUEUR_MIN or m in MOTS_VIDES or m.isdigit():
+            continue
+        if m not in out:
+            out.append(m)
+    return out
+
+
+def porte_le_mot(texte_normalise, mot):
+    """Le texte porte-t-il ce mot, en MOT ENTIER (ou en SUITE exacte) ?
+
+    « château » ne contient pas « chat », et « chauve-souris » n'est pas
+    satisfait par un homme chauve à côté d'une souris. C'est la leçon du
+    19/08 (« Ins » trouvé dans « Cousins&Cousines ») appliquée au vocabulaire
+    entier."""
+    m = normaliser_mots(mot)
+    return re.search(r'(?<![a-z0-9])' + re.escape(m) + r'(?![a-z0-9])',
+                     texte_normalise or '') is not None
+
+
+def porte_tous_les_mots(texte_normalise, mots):
+    """ET sur les mots : « chat canapé » veut les deux. Un OU rendrait toutes
+    les photos de chats pour une requête qui en demandait moins."""
+    return all(porte_le_mot(texte_normalise, m) for m in mots)
+
+
 # ─── ESPÈCE — le 5ᵉ axe, et il est EXPLICITE ────────────────────────────────
 # Forme A (choix de Mike, 20/08) : un jeton que l'utilisateur écrit, jamais une
 # promotion silencieuse d'un mot de la phrase. « chat » tapé seul reste du SENS

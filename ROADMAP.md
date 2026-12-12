@@ -17,6 +17,41 @@ méthode dans `eval/METHODE.md` ; le chantier performance dans
 
 ---
 
+## Le 6ᵉ axe — LES MOTS ÉCRITS (12/12, demande de Mike)
+
+Mike cherche « chauve-souris » et n'obtient rien. Le mot EST dans l'index :
+**15 photos** le portent, dont celle des Seychelles
+(`20250420_seychelles_bat-suspendu-dans-une-cage.jpg`, description « Une
+chauve-souris suspendue dans une cage… », mots-clés `bat` et
+`chauve-souris`). Ce n'était donc pas le tagging.
+
+**Les cinq axes déterministes ne lisaient pas ce que la médiathèque a
+écrit.** Nom, lieu, espèce (les six de YOLO), période — et tout le reste de
+la phrase partait à SigLIP, qui compare le texte aux PIXELS. Chiffré
+(`mesure_mots_ecrits.py`) : le tagueur a écrit **16 479 mots distincts**,
+dont **15 869 (96,3 %)** hors de tout axe, sur **40 332 photos**. La
+chauve-souris était le symptôme ; le trou était le vocabulaire entier.
+
+**Livré** : un 6ᵉ axe. Les photos qui portent les mots passent en TÊTE (une
+certitude), le sens remplit la suite (une ressemblance) — une UNION, pas un
+filtre, pour que « chat endormi sur le canapé » continue de marcher. Mot
+ENTIER : « château » n'est pas un chat, et un homme chauve à côté d'une
+souris n'est pas une chauve-souris (l'index inversé réduit sur les jetons,
+la SUITE est vérifiée sur le texte des seuls candidats). L'index se tient à
+jour par un ÉCHO du magasin — le bâtir coûte 3,3 s, le refaire à chaque
+photo taguée serait absurde et un simple délai le rendrait MENTEUR.
+
+Mesuré sur les 44 430 entrées réelles : index **3,3 s**, requête **0,05 à
+0,2 ms**, accord EXACT avec ce que l'index porte sur les 16 mots essayés.
+
+**Reste** : l'œil sur la vraie page — Chrome n'atteint plus le serveur depuis
+la sandbox (page d'erreur même sur `/`, après deux redémarrages). La porte
+(chantier 17) empêche aussi un banc d'interroger `/api/search` : 401 sans
+session. **Deux canaux d'observation fermés d'un coup, c'est le vrai sujet
+de la prochaine session.**
+
+---
+
 ## La campagne est FINIE — et c'est ce qui change tout
 
 Lancée le 05/09, finie **dans la nuit du 12 au 13/09**. Relevé le 13/09 à
