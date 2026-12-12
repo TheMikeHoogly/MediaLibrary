@@ -108,6 +108,76 @@ EMAIL_MAX = 120
 OUVERTS = ('/connexion', '/api/connexion', '/api/serveur', '/favicon.ico')
 PREFIXES_OUVERTS = ('/ui/', '/static/')
 
+# ─── Le jeton de BANC (12/12/2026, choix de Mike) ───────────────────────────
+#
+# POURQUOI. Depuis que la porte est fermée, un banc n'a pas de session : il
+# reçoit 401 sur `/api/search` comme sur `/api/maint/status`. Le 12/12, Chrome
+# a cessé d'atteindre la page le même jour — les DEUX canaux d'observation
+# fermés d'un coup. La sandbox pouvait encore MESURER (les bancs lisent la
+# base) et LIVRER (l'agent git), mais plus VÉRIFIER ce que le serveur FAIT.
+# Or une règle prouvée sur les données n'est pas une COURROIE prouvée : c'est
+# exactement l'écart que ce projet paye le plus cher.
+#
+# CE QUE CE JETON N'EST PAS. Ce n'est pas un compte, il n'ouvre rien d'autre :
+#
+#   * **GET seulement** — il ne peut rien écrire, rien supprimer ;
+#   * **depuis la machine seulement** (127.0.0.1 / ::1) — un jeton qui
+#     fuirait sur le LAN ne servirait à rien ;
+#   * **une liste de routes NOMMÉES** — pas un préfixe, pas une famille : ce
+#     qu'on n'a pas écrit ici n'est pas lisible ;
+#   * **l'identité la plus PAUVRE** : `banc` n'est le propriétaire d'aucun
+#     dossier, donc `visibilite.visible` lui ferme tout PRIVE et tout masque.
+#     Il voit ce que verrait un invité, jamais ce que voit l'admin. Et surtout
+#     il n'est PAS `None` — `None`, dans ce projet, c'est le fil de fond, et
+#     celui-là voit tout.
+#
+# Il est RÉGÉNÉRÉ à chaque démarrage du serveur : un jeton ramassé hier ne
+# vaut plus rien, et personne n'a à le révoquer.
+JETON_BANC_FICHIER = '_jeton_banc.txt'
+NOM_BANC = 'banc'
+ENTETE_BANC = 'X-Jeton-Banc'
+
+# Ce que le banc a le droit de LIRE. Ajouter une route ici est une décision,
+# pas une commodité : chaque ligne élargit ce qu'un lecteur local peut voir.
+ROUTES_BANC = ('/api/search', '/api/serveur', '/api/maint/status', '/files')
+
+
+def nouveau_jeton_banc():
+    """Un jeton neuf. 32 octets : on ne devine pas, et on ne force pas."""
+    return secrets.token_hex(32)
+
+
+def jeton_banc_du_disque(dossier='.'):
+    """Le jeton que le serveur a écrit au démarrage, ou `''`.
+
+    À l'usage des BANCS : ils tournent sur la même machine, ils lisent le
+    fichier, ils l'envoient en en-tête. Absent ou illisible → chaîne vide, et
+    `porte_du_banc` refuse — jamais d'ouverture par défaut."""
+    try:
+        return (Path(dossier) / JETON_BANC_FICHIER).read_text(
+            encoding='utf-8').strip()
+    except OSError:
+        return ''
+
+
+def porte_du_banc(chemin, methode, adresse, entete, attendu):
+    """Cette requête est-elle celle d'un BANC local, en LECTURE ?
+
+    Quatre conditions, toutes nécessaires. L'ordre est celui du MOINS cher au
+    plus cher : la comparaison du secret vient en dernier, et elle est à temps
+    constant comme celle des mots de passe."""
+    if not attendu or not entete:
+        return False
+    if (methode or '').upper() != 'GET':
+        return False
+    if (adresse or '') not in ('127.0.0.1', '::1', 'localhost'):
+        return False
+    chemin = chemin or '/'
+    if chemin not in ROUTES_BANC and not any(
+            chemin.startswith(r + '/') for r in ROUTES_BANC):
+        return False
+    return hmac.compare_digest(str(entete), str(attendu))
+
 
 def _hacher(mdp, sel_hex):
     return hashlib.pbkdf2_hmac('sha256', mdp.encode('utf-8'), bytes.fromhex(sel_hex), TOURS).hex()

@@ -148,8 +148,17 @@ def interroger(mot, api=API, n=PLAFOND_PAGE):
     le DIT et mesure ce qu'il peut (le côté ÉCRIT, qui suffit à chiffrer le
     trou). La comparaison vivante passe alors par Chrome."""
     url = f"{api}?q={urllib.parse.quote(mot)}&n={n}"
+    # Le JETON DE BANC (12/12) : la porte rend 401 à qui n'a pas de session,
+    # et un banc n'en a pas. Le serveur écrit un jeton de LECTURE locale au
+    # démarrage ; on le lui montre. Absent → on repart sur 401, et le rapport
+    # le dit au lieu de passer pour une panne.
+    import comptes as _c
+    requete = urllib.request.Request(url)
+    jeton = _c.jeton_banc_du_disque(Path(__file__).resolve().parent)
+    if jeton:
+        requete.add_header(_c.ENTETE_BANC, jeton)
     try:
-        with urllib.request.urlopen(url, timeout=180) as r:
+        with urllib.request.urlopen(requete, timeout=180) as r:
             return json.loads(r.read().decode('utf-8'))
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):

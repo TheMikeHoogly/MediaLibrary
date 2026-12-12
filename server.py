@@ -931,6 +931,25 @@ if COMPTES.actifs():
 else:
     print("  🔓 comptes : aucun — la porte est ouverte (creer_compte.py pour la fermer)")
 
+# ─── Le jeton de BANC (12/12/2026, choix de Mike) ───────────────────────────
+# Rend à la sandbox le droit de VOIR ce que le serveur fait, sans lui donner
+# un compte : GET seulement, depuis la machine seulement, sur une liste de
+# routes NOMMÉES, et sous l'identité la plus pauvre qui soit (`banc` n'est
+# propriétaire d'aucun dossier, donc tout PRIVE lui est fermé). Les règles
+# sont dans `comptes.porte_du_banc` ; ici on ne fait que le FABRIQUER.
+# Régénéré à chaque démarrage : un jeton ramassé hier ne vaut plus rien.
+JETON_BANC = _comptes.nouveau_jeton_banc()
+try:
+    _p_jeton = SCRIPT_DIR / _comptes.JETON_BANC_FICHIER
+    _tmp = _p_jeton.with_suffix('.tmp')
+    _tmp.write_text(JETON_BANC + "\n", encoding='utf-8')
+    os.replace(_tmp, _p_jeton)   # jamais un fichier à moitié écrit
+    print(f"  🔎 jeton de banc : {_comptes.JETON_BANC_FICHIER} "
+          f"(lecture locale, {len(_comptes.ROUTES_BANC)} routes)")
+except OSError as _e:
+    JETON_BANC = ''
+    print(f"  ⚠ jeton de banc non écrit ({_e}) — les bancs resteront aveugles")
+
 
 def migrer_auteurs():
     """Attribution RÉTROACTIVE à l'admin de toute décision sans auteur (une
@@ -13637,6 +13656,14 @@ class Handler(BaseHTTPRequestHandler):
         nom = None
         if COMPTES.actifs():
             nom = COMPTES.lire_jeton(_comptes.cookie_session(self.headers.get('Cookie')))
+            # Pas de cookie ? Peut-être un BANC de la maison. Jamais à la
+            # place d'une session : un humain connecté garde SON identité et
+            # sa vue — le jeton ne sert qu'à qui n'en a aucune.
+            if nom is None and _comptes.porte_du_banc(
+                    path, self.command,
+                    (self.client_address or ('',))[0],
+                    self.headers.get(_comptes.ENTETE_BANC), JETON_BANC):
+                nom = _comptes.NOM_BANC
         _UTILISATEUR.nom = nom
         verdict = COMPTES.porte(path, nom)
         if verdict in ('ouvert', 'ok'):

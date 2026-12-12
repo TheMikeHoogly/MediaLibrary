@@ -44,11 +44,20 @@ photo taguée serait absurde et un simple délai le rendrait MENTEUR.
 Mesuré sur les 44 430 entrées réelles : index **3,3 s**, requête **0,05 à
 0,2 ms**, accord EXACT avec ce que l'index porte sur les 16 mots essayés.
 
-**Reste** : l'œil sur la vraie page — Chrome n'atteint plus le serveur depuis
-la sandbox (page d'erreur même sur `/`, après deux redémarrages). La porte
-(chantier 17) empêche aussi un banc d'interroger `/api/search` : 401 sans
-session. **Deux canaux d'observation fermés d'un coup, c'est le vrai sujet
-de la prochaine session.**
+**OBSERVÉ sur le serveur vivant** le 12/12 au soir : `/api/search` rend les
+**15** photos de « chauve-souris », **100 %** de rappel sur les quatre mots
+essayés, la section « ce que la recherche ne rend pas » est VIDE. Et la PAGE
+servie porte bien `"mots_ecrits": 15` et `"mots": ["chauve-souris"]` — la
+courroie est vérifiée jusqu'au gabarit. Seul le RENDU à l'écran n'a pas été
+vu : Chrome reste muet.
+
+Il a fallu pour cela rouvrir l'œil : Chrome a cessé d'atteindre la page le
+même jour (six tentatives — et ce n'était **ni le serveur ni le réseau**,
+`mesure_etat_serveur.py --hote 192.168.0.13` répondait), pendant que la porte
+du chantier 17 rendait **401** à tout banc. Mike a tranché : un **jeton de
+lecture locale**, GET seulement, routes nommées, identité la plus pauvre
+(`docs/DECISIONS_OUTILLAGE.md`). **Reste de ce côté** : Chrome, toujours muet
+— à réparer pour l'œil sur la PAGE, que le jeton ne remplace pas.
 
 ---
 

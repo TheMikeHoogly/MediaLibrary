@@ -396,3 +396,8 @@ _collage*.py
 # C'est un SAS, jamais un depot : ce sont des copies de photos de famille, et
 # elles repartent des qu'on a lu ce qu'il fallait.
 _sans_ext/
+
+# Le jeton de banc : un SECRET local, régénéré à chaque démarrage du serveur.
+# Il n'a rien à faire dans un dépôt, même privé (12/12).
+_jeton_banc.txt
+_jeton_banc.tmp

@@ -1,32 +1,14 @@
 # Questions en attente de Mike
 
-## 12/12 — je ne peux plus VOIR ce que le serveur fait
+**Aucune question ouverte.** (12/12)
 
-Deux canaux d'observation se sont fermés le même jour :
+---
 
-- **Chrome refuse la page** — six tentatives, deux redémarrages, page d'erreur
-  même sur la racine. Ce n'est ni le serveur ni le réseau :
-  `mesure_etat_serveur.py --hote 192.168.0.13` répond parfaitement depuis ta
-  machine. C'est l'extension, probablement une permission de site perdue.
-- **La porte rend 401 à tout banc** (chantier 17) : `/api/search`,
-  `/api/maint/status`, et le MCP qui passe par la même porte.
-
-Je peux donc MESURER (les bancs lisent la base) et LIVRER (l'agent git), mais
-plus VÉRIFIER ce que le serveur FAIT. Un banc qui greffe les fonctions de
-`server.py` sur les vraies données prouve la RÈGLE, jamais la COURROIE — et
-c'est exactement la différence que ce projet paye le plus cher.
-
-**Trois issues, et c'est à toi de trancher parce que cela touche la vie
-privée :**
-
-| | quoi | ce que ça coûte |
-|---|---|---|
-| **A** (ma recommandation) | un **jeton de lecture local** pour les bancs : le serveur en écrit un au démarrage dans un fichier de la racine (jamais dans git), la porte l'accepte en **GET seulement** et sur les routes de LECTURE | un secret de plus sur la machine, périmé à chaque redémarrage — mais la sandbox retrouve l'œil sans humain |
-| **B** | réparer Chrome et s'en contenter | rien à écrire — mais ça a déjà cassé une fois, et l'œil redevient un geste humain |
-| **C** | laisser comme ça | chaque livraison touchant le serveur attend que tu regardes |
-
-**En attendant** : je livre sur BRANCHE (`commit`), jamais dans `main`, et je
-te demande de regarder la page avant de fusionner.
+> **12/12 — RÉPONDUE.** « Je ne peux plus voir ce que le serveur fait » :
+> Chrome refusait la page et la porte rendait 401 aux bancs. Mike a choisi
+> **A — un jeton de lecture local**. Livré et observé le soir même :
+> `/api/search?q=chauve-souris` rend 15 photos depuis un banc, rappel 100 %.
+> Le verdict et ses quatre barrières : `docs/DECISIONS_OUTILLAGE.md`.
 
 ---
 

@@ -34,53 +34,50 @@ tagueur, dont **15 869 (96,3 %)** hors de tout axe, sur **40 332 photos**.
   simple délai l'aurait rendu MENTEUR ;
 - quand la tête remplit la page, **aucun encodage** : pas de GPU du tout.
 
-Touchés : `server.py`, `recherche.py`, `store_sqlite.py`,
-`ui/pages/gallery.html`, plus `mesure_mots_ecrits.py` et `test_mots_ecrits.py`
-(neufs). Tests verts, y compris les 10 neufs sur l'écho et les pièges.
+Touchés : `server.py`, `recherche.py`, `store_sqlite.py`, `comptes.py`,
+`ui/pages/gallery.html`, `.gitignore`, plus `mesure_mots_ecrits.py`,
+`test_mots_ecrits.py` et `test_jeton_banc.py` (neufs). Tests verts, y compris les 10 neufs sur l'écho et les pièges.
 
-## 1. Par où commencer — DEUX choses, dans cet ordre
+**Et l'œil est revenu dans la foulée** : un **jeton de banc** (choix de
+Mike). Le serveur écrit `_jeton_banc.txt` à chaque démarrage (hors git) ; un
+banc l'envoie en `X-Jeton-Banc`. **GET seulement, 127.0.0.1 seulement, routes
+NOMMÉES, identité `banc`** — pas `None`, qui est le fil de fond et voit tout.
+Observé : `/api/search?q=chauve-souris` rend **15** photos, **100 %** de
+rappel sur quatre mots, depuis un banc. Verdict et barrières dans
+`docs/DECISIONS_OUTILLAGE.md`, règle dans `comptes.porte_du_banc`,
+onze bancs dans `test_jeton_banc.py`.
+
+## 1. Par où commencer
 
 1. **Vérifier l'état réel** : `.git/HEAD`, `.git/logs/HEAD`,
    `.git/logs/refs/heads/main`, puis `_etat_git.json`.
-   **Au 12/12 au soir : `main` est encore à `e0ab318` (04/10).** Le 6ᵉ axe
-   attend sur `SESSION_COMMIT.txt` (`feat/6e-axe-les-mots-ecrits`). L'agent a
-   REFUSÉ une première fois — lint des docs, amorce périmée — ce que ce
-   fichier vient de corriger. **Relancer `commit`, puis `livrer` quand Mike a
-   vu la page.**
-2. **L'œil manque, et c'est LE sujet (§ 2).** La seule chose qui n'a pas pu
-   être faite le 12/12, c'est regarder `/files?q=chauve-souris` en vrai.
-   Attendu : « 15 photo(s) — 15 portent « chauve-souris » » ; `tortue` → 72.
+2. **Ce qui reste du 12/12** :
+   - **Chrome ne voit toujours pas la page.** Le jeton a porté plus loin que
+     prévu : `/files` en fait partie, donc la PAGE SERVIE est vérifiable — on
+     y lit `"mots_ecrits": 15` et `"mots": ["chauve-souris"]`. Ce qui reste
+     non vu, c'est le RENDU à l'écran. Permission de site à re-donner dans
+     l'extension, probablement.
+     **Au passage, la barrière « localhost » s'est prouvée toute seule** :
+     le même banc lancé sur `--hote 192.168.0.13` recevait la page de
+     connexion, et sur `--hote 127.0.0.1` la vraie galerie.
+   - **L'agent git est MUET pendant qu'il travaille** (§ 2).
 
-## 2. LE SUJET DE LA PROCHAINE SESSION — je ne peux plus VOIR
+## 2. LE SUJET DE LA PROCHAINE SESSION — l'agent git est MUET
 
-Deux canaux d'observation se sont fermés le même jour, et c'est le vrai
-problème d'outillage :
-
-- **Chrome refuse la page.** Six tentatives, deux redémarrages du serveur,
-  page d'erreur même sur `http://192.168.0.13:8080/`. Et ce n'est **ni le
-  serveur ni le réseau** : `mesure_etat_serveur.py --hote 192.168.0.13` répond
-  parfaitement depuis la machine. C'est l'extension — permission de site
-  perdue, selon toute vraisemblance.
-- **La porte rend 401 à tout banc** (chantier 17). `/api/search`,
-  `/api/maint/status` : un banc n'a pas de session. Le MCP passe par la même
-  porte.
-
-Donc : je peux **mesurer** (les bancs lisent la base) et **livrer** (l'agent
-git), mais je ne peux plus **vérifier ce que le serveur FAIT**. Un banc qui
-greffe les fonctions de `server.py` sur les vraies données (ce que fait
-`mesure_mots_ecrits.py`) prouve la RÈGLE, jamais la COURROIE.
-
-**Question posée à Mike** (`QUESTIONS_MIKE.md`) : ouvrir un jeton de lecture
-local pour les bancs, ou réparer Chrome et s'en contenter. Ne pas trancher
-seul : cela touche le chantier de la vie privée.
-
-**Et un défaut d'instrument vu ce soir** : l'agent git **consomme l'ordre
-avant de travailler** et n'écrit son rapport qu'à la FIN. Entre les deux,
+**L'agent git consomme l'ordre avant de travailler** et n'écrit son rapport qu'à la FIN. Entre les deux,
 `_etat_git.json` porte encore le rapport PRÉCÉDENT — ici celui du 04/10.
 Pendant ces ~7 minutes, « il travaille », « il est mort » et « la machine
 s'est endormie » sont indiscernables de l'extérieur. C'est exactement arrivé :
 une première tentative a disparu avec la mise en veille de la machine.
-**À corriger : écrire un rapport « en cours » dès la prise de l'ordre.**
+**À corriger : écrire un rapport « en cours » dès la prise de l'ordre** —
+l'ordre, l'heure, et l'état. C'est le même défaut que la fenêtre d'agent
+minimisée du 19/08 : morte-née et en écoute étaient indiscernables.
+
+**Deuxième chantier du même ordre : rendre l'œil à Chrome.** Le jeton couvre
+l'API ; la PAGE (ce que l'humain voit : la ligne de compréhension, les puces,
+la planche) n'a aucun substitut. Deux pistes : re-donner la permission de site
+à l'extension, ou un banc qui rend la page en Playwright depuis la machine —
+mais il faudrait qu'il porte le jeton, et le jeton ne couvre pas `/ui/`.
 
 ## 3. Les pièges (inchangés, sauf mention)
 

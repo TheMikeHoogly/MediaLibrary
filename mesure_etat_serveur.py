@@ -41,6 +41,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 
 def lire(url, delai=6.0):
@@ -71,7 +72,15 @@ def main(argv=None):
 
     if a.sert:
         try:
-            with urllib.request.urlopen(base + a.sert, timeout=8.0) as r:
+            # Le JETON DE BANC (12/12) : `--sert` ne lisait que les chemins
+            # OUVERTS. Avec le jeton, il lit aussi les routes NOMMÉES du banc
+            # — `/files` en fait partie, donc la PAGE devient vérifiable.
+            import comptes as _c
+            req = urllib.request.Request(base + a.sert)
+            _j = _c.jeton_banc_du_disque(Path(__file__).resolve().parent)
+            if _j:
+                req.add_header(_c.ENTETE_BANC, _j)
+            with urllib.request.urlopen(req, timeout=8.0) as r:
                 texte = r.read().decode('utf-8', 'replace')
             print(f'{a.sert} : HTTP 200, {len(texte)} caractères')
             for m in a.motif:
