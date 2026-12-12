@@ -54,7 +54,8 @@ from collections import Counter, defaultdict
 __all__ = ['FAMILLES', 'GENRES', 'ESPECE_PAR_MOT', 'LABEL_YOLO',
            'MAJORITE_MIN', 'compatibles',
            'mots_despece', 'scene_de', 'grouper_en_scenes', 'arbitrer',
-           'incoherences', 'sous_scenes', 'SEUIL_MEME_SUJET']
+           'incoherences', 'sous_scenes', 'SEUIL_MEME_SUJET',
+           'EN_PAR_FAMILLE', 'mot_affiche', 'corriger_entree']
 
 # Les ESPÈCES que le tagueur nomme, et leurs variantes — une famille = une
 # bête. Deux mots d'une même famille ne se contredisent jamais ; deux mots de
@@ -365,5 +366,122 @@ def incoherences(photos, vu_par_yolo=None, vecteurs=None,
         for groupe in sous_scenes(membres, vecteurs, seuil):
             r = arbitrer(groupe, vu_par_yolo)
             if r is not None:
-                out.append((scene, r))
+                r['membres'] = groupe      # [(clé, {espèces})] : ce que
+                out.append((scene, r))     # l'écran montre, photo par photo
     return out
+
+
+# ─── LA CORRECTION — ce qu'on fait d'une fiche quand l'humain a tranché ─────
+#
+# Choix de Mike, 13/12 (« fais au mieux ») : on corrige les MOTS-CLÉS
+# (`kw_fr`, `kw_en`), on laisse la DESCRIPTION telle quelle — réécrire une
+# phrase libre par substitution fabriquerait du charabia — et on MARQUE la
+# photo `a_redecrire` pour le re-tagging incrémental. Les noms humains
+# (`personne:`, `animal:`) ne sont jamais touchés : ils contiennent « : ».
+
+# L'anglais du tagueur, famille par famille. Sert à la CORRECTION seulement :
+# la détection reste française (un « bat » de baseball ne doit pas lever
+# d'alerte), mais une photo corrigée de chauve-souris en chouette ne doit pas
+# garder « bat » dans `kw_en`, que le 6ᵉ axe lit aussi.
+EN_PAR_FAMILLE = {
+    'chat': ('cat', 'cats', 'kitten', 'kittens'),
+    'chien': ('dog', 'dogs', 'puppy', 'puppies'),
+    'chouette': ('owl', 'owls'),
+    'chauve-souris': ('bat', 'bats'),
+    'oiseau': ('bird', 'birds'),
+    'cheval': ('horse', 'horses', 'pony', 'ponies'),
+    'vache': ('cow', 'cows', 'cattle', 'bull', 'calf'),
+    'mouton': ('sheep', 'lamb', 'lambs'),
+    'chevre': ('goat', 'goats'),
+    'lapin': ('rabbit', 'rabbits', 'hare', 'bunny'),
+    'ecureuil': ('squirrel', 'squirrels'),
+    'renard': ('fox', 'foxes'),
+    'cerf': ('deer', 'stag', 'doe'),
+    'singe': ('monkey', 'monkeys', 'ape', 'gorilla', 'macaque'),
+    'tortue': ('turtle', 'turtles', 'tortoise'),
+    'poisson': ('fish', 'fishes'),
+    'papillon': ('butterfly', 'butterflies', 'moth'),
+    'canard': ('duck', 'ducks', 'duckling'),
+    'poule': ('chicken', 'chickens', 'hen', 'rooster', 'chick'),
+    'cygne': ('swan', 'swans'),
+    'ane': ('donkey', 'donkeys'),
+    'cochon': ('pig', 'pigs', 'hog'),
+}
+
+# Les familles sont écrites SANS accent (comparaison normalisée) ; le mot posé
+# dans une fiche, lui, s'écrit comme en français.
+_AFFICHAGE = {'chevre': 'chèvre', 'ane': 'âne', 'ecureuil': 'écureuil'}
+
+
+def mot_affiche(espece):
+    return _AFFICHAGE.get(espece, espece)
+
+
+def _remplacer(liste, fautifs, bon):
+    """Remplace chaque mot FAUTIF (mot entier, comparaison normalisée) par
+    `bon` dans une liste de mots-clés. Un mot-clé qui ne devient que `bon`
+    alors que `bon` y est déjà disparaît. Rend `(nouvelle, retirés)`."""
+    out, retires = [], []
+    for kw in liste:
+        s = str(kw)
+        if ':' in s:                       # nom humain : sacré
+            out.append(kw)
+            continue
+        morceaux = re.split(r'(\s+)', s)
+        change = False
+        for i, m in enumerate(morceaux):
+            nu = _norm(m).strip('.,;!?()"\'')
+            if nu and nu in fautifs:
+                morceaux[i] = bon
+                change = True
+        if change:
+            retires.append(s)
+            neuf = ''.join(morceaux)
+            if _norm(neuf) not in {_norm(x) for x in out}:
+                out.append(neuf)
+        elif _norm(s) not in {_norm(x) for x in out}:
+            out.append(kw)
+    return out, retires
+
+
+def corriger_entree(entree, garder):
+    """Ce que devient une fiche quand l'humain dit « c'est un `garder` ».
+
+    Rend `{'a_corriger', 'kw_fr', 'kw_en', 'xmp_del', 'xmp_add',
+    'fautives'}`. Une photo qui ne nomme rien d'INCOMPATIBLE avec `garder`
+    n'a rien de faux (« oiseau » sur un verdict « chouette ») : elle n'est
+    pas touchée. Les espèces fautives sont celles que la photo AFFIRME
+    (`_precis`) et qui ne peuvent pas être `garder`.
+
+    `xmp_del` / `xmp_add` : ce que le FICHIER doit perdre et gagner. Le XMP
+    porte une seule liste, `kw_fr + kw_en` ; on compare donc les unions."""
+    if garder not in FAMILLES:
+        raise ValueError(f"espèce inconnue : {garder}")
+    vide = {'a_corriger': False, 'kw_fr': None, 'kw_en': None,
+            'xmp_del': [], 'xmp_add': [], 'fautives': []}
+    if not isinstance(entree, dict) or entree.get('failed'):
+        return vide
+    fautives = sorted(x for x in _precis(mots_despece(entree))
+                      if not compatibles(x, garder))
+    if not fautives:
+        return vide
+    bon_fr, bon_en = mot_affiche(garder), EN_PAR_FAMILLE[garder][0]
+    fr_fautifs = {m for f in fautives for m in FAMILLES[f]}
+    en_fautifs = {m for f in fautives for m in EN_PAR_FAMILLE.get(f, ())}
+    kw_fr0 = list(entree.get('kw_fr') or [])
+    kw_en0 = list(entree.get('kw_en') or [])
+    kw_fr, _r1 = _remplacer(kw_fr0, fr_fautifs, bon_fr)
+    kw_en, _r2 = _remplacer(kw_en0, en_fautifs, bon_en)
+    # Le mot juste doit être là, même quand le faux ne vivait que dans la
+    # description : la recherche doit trouver la bête, pas seulement perdre
+    # l'autre.
+    if garder not in mots_despece({'kw_fr': kw_fr}):
+        kw_fr.append(bon_fr)
+    if not any(_norm(x) in EN_PAR_FAMILLE[garder] for x in kw_en):
+        kw_en.append(bon_en)
+    avant = {_norm(x): str(x) for x in kw_fr0 + kw_en0}
+    apres = {_norm(x): str(x) for x in kw_fr + kw_en}
+    return {'a_corriger': True, 'kw_fr': kw_fr, 'kw_en': kw_en,
+            'xmp_del': [v for n, v in avant.items() if n not in apres],
+            'xmp_add': [v for n, v in apres.items() if n not in avant],
+            'fautives': fautives}

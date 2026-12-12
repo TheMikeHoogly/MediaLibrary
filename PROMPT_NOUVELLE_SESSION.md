@@ -34,29 +34,35 @@ photo « chauve-souris + oiseau » devenait compatible avec les « chouette »).
 | tranchés par l'arbitre seul | **0** ; **19** rendus à l'humain |
 | confusion dominante | chat / chien, 9 groupes |
 
-## 2. LE SUJET DE LA PROCHAINE SESSION — câbler la CORRECTION
+## 2. LE SUJET DE LA PROCHAINE SESSION — prouver l'écriture, puis fusionner
 
-Le détecteur est livré ; **corriger** ne l'est pas, et ce n'est pas un oubli :
-l'index a un ÉCRIVAIN UNIQUE, un banc ne peut pas réécrire `kw_fr`. Trois
-pas, dans cet ordre :
+Le 13/12 au soir, la correction a été câblée sur la branche
+`feat/corriger-les-tags-qui-se-contredisent` (`main` intacte) :
 
-1. **Une route qui applique une proposition** — réversible et journalisée, sur
-   le modèle de l'attribution des noms (`PERSON_QUEUE`, annulation 10 s). Elle
-   reçoit un groupe, l'espèce à garder, les clés à corriger.
-2. **Un écran qui montre le groupe** : ses photos côte à côte, les mots de
-   chacune, et le choix. L'arbitre ne tranchant plus RIEN seul, les 19
-   groupes passent tous par cet écran : c'est LUI le correcteur. `photo-ui` avant d'y toucher.
-3. **Un second regard pour ce que YOLO ne connaît pas** (chouette,
-   chauve-souris, papillon…). C'est là que le re-tagging incrémental reprend
-   sa place — sur **20 photos**, pas sur 43 000.
+- `coherence_tags.corriger_entree` (règle PURE, 32 tests) : le mot fautif
+  remplacé dans `kw_fr` et `kw_en`, la description intacte, les noms humains
+  sacrés ; `xmp_del` / `xmp_add` pour le fichier.
+- `server.py` : `coherence_groupes()` (calcul en direct, mémo 5 min),
+  `appliquer_coherence()` (index + file XMP + journal
+  `_corbeille_coherence/`, marque `a_redecrire`), `annuler_coherence()`.
+  Routes `GET /api/coherence`, `POST /api/coherence/appliquer|annuler`
+  (admin). Banc sur l'arbre : `test_coherence_route.py`.
+- `ui/pages/coherence.html`, lien depuis les Réglages. **Vue en réel** :
+  19 groupes, vignettes, divergentes pré-cochées.
 
-**Ne pas élargir la liste des 22 familles d'espèces avant d'avoir corrigé
-celles-là.** Un plancher qu'on traite vaut mieux qu'un inventaire qu'on
-admire.
+**Pas encore vu : l'ÉCRITURE.** Le mode automatique a refusé que Claude
+corrige puis annule un groupe dans le fonds. Donc, d'abord :
 
-Ensuite, sans urgence : la vraie pagination de la planche (§ C3 de
-`PERFORMANCE.md`, ~3,9 s serveur sur le fonds), et les restes de Mike (vue
-d'un NON-admin prouvée à l'écran, copie hors site, e-mails d'invitation).
+1. Mike fait UNE correction sur `/coherence` (un groupe évident).
+2. Vérifier : la fiche (`kw_fr`, `kw_en`, `a_redecrire`) ; le journal dans
+   `_corbeille_coherence/` ; la file XMP vidée sans échec
+   (`_file_personnes_echecs.jsonl`) ; le XMP du fichier (exiftool) ; le
+   groupe disparu après *Recalculer* ; *Annuler* rend la fiche à l'octet.
+3. Alors seulement : `livrer` (fusion dans `main`).
+
+Ensuite : (c) un second regard pour ce que YOLO ne connaît pas, et le
+re-tagging des photos marquées `a_redecrire` (sur ~20 photos, pas 43 000).
+Ne pas élargir les 22 familles avant d'avoir traité celles-là.
 
 ## 3. Les pièges
 

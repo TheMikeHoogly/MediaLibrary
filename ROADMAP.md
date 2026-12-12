@@ -17,7 +17,7 @@ méthode dans `eval/METHODE.md` ; le chantier performance dans
 
 ---
 
-## L'AUTO-CORRECTEUR DE TAGS (12/12) — détecteur livré, correction à câbler
+## L'AUTO-CORRECTEUR DE TAGS (12/12) — détecteur livré, correction câblée le 13/12
 
 Le 6ᵉ axe a rendu visible ce que le tagueur écrit de travers. Le défaut n'est
 pas « il se trompe » mais **« il n'est pas constant »** : le même mur,
@@ -50,6 +50,17 @@ familles suffisent à nourrir un premier geste, et un plancher qu'on traite
 vaut mieux qu'un inventaire qu'on admire.
 
 ---
+
+**13/12 — la correction est câblée** (branche, `main` intacte jusqu'à la
+première correction vue en réel). Page **`/coherence`** (lien depuis les
+Réglages) : les groupes calculés en direct, la bête à choisir, les photos à
+cocher, *Corriger* puis *Annuler* dans le bandeau. Routes
+`GET /api/coherence`, `POST /api/coherence/appliquer|annuler` (admin). Vue
+en réel : 19 groupes, vignettes, pré-cochage des divergentes. **Pas encore
+vu : l'écriture** — le mode automatique a refusé que Claude corrige puis
+annule un groupe dans le fonds. Premier geste de Mike = la preuve, puis
+fusion. Reste (c) : le second regard pour ce que YOLO ne connaît pas, et
+le re-tagging des photos marquées `a_redecrire`.
 
 ## Le 6ᵉ axe — LES MOTS ÉCRITS (12/12, demande de Mike)
 

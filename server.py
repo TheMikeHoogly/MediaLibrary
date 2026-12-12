@@ -5967,6 +5967,231 @@ def annuler_retrait(journal=None):
             'fiches_modifiees_depuis': modifiees}
 
 
+# ─── La COHÉRENCE des tags : corriger ce que le tagueur se contredit (13/12) ──
+#
+# Le détecteur (`coherence_tags.py`) PROPOSE ; l'écriture appartient au
+# serveur, écrivain unique de l'index. Depuis la correction de l'arbitre
+# (13/12), il ne tranche plus RIEN seul sur le fonds : les 19 groupes passent
+# par l'humain, sur la page /coherence. Ici, trois gestes :
+#
+#   * `coherence_groupes()` — les groupes du MÊME sujet qui se contredisent,
+#     calculés depuis l'index VIVANT (tags, YOLO, vecteurs SigLIP), avec les
+#     mêmes règles de date que le banc. Mémo de 5 min, jeté à chaque geste.
+#   * `appliquer_coherence()` — l'humain a dit « c'est un X » : les mots-clés
+#     fautifs des photos choisies deviennent X, dans l'index ET dans le
+#     fichier (la file d'écriture XMP durable, la même que les noms — elle
+#     sait poser et retirer N'IMPORTE quel mot-clé). La DESCRIPTION n'est pas
+#     réécrite (choix de Mike) ; la photo est marquée `a_redecrire`.
+#   * `annuler_coherence()` — défait le dernier geste. Une fiche modifiée
+#     depuis n'est pas écrasée : elle est comptée et dite.
+
+CORBEILLE_COHERENCE = SCRIPT_DIR / "_corbeille_coherence"
+_COHERENCE_LOCK = threading.Lock()
+_COHERENCE_MEMO = {'at': 0.0, 'res': None}
+COHERENCE_MEMO_S = 300
+COHERENCE_MAX_CLES = 200       # un groupe en compte une dizaine
+_CHAMPS_COHERENCE = ('kw_fr', 'kw_en', 'a_redecrire')
+
+
+def _jour_coherence(cle, entree):
+    """La date d'une photo pour la scène : EXIF crédible, puis le NOM — la
+    même règle que `mesure_incoherence_tagueur._jour_de`, sans quoi le serveur
+    grouperait d'autres scènes que le banc qui l'a mesuré."""
+    t = faits_vue.taken_credible(cle, entree)
+    if t:
+        return t
+    fn = faits_vue.epoch_du_nom(cle)
+    return fn if (fn and faits_vue.date_credible(cle, fn)) else None
+
+
+def coherence_groupes(forcer=False):
+    """`{'groupes': [...], 'sans_pixels': bool, 'calcul_s': float}`."""
+    import base64
+    import hashlib
+    import coherence_tags as ct
+    with _COHERENCE_LOCK:
+        m = _COHERENCE_MEMO
+        if (not forcer and m['res'] is not None
+                and time.time() - m['at'] < COHERENCE_MEMO_S):
+            return m['res']
+    t0 = time.perf_counter()
+    photos = []
+    for k, e in list(STORE.data.items()):
+        if not isinstance(e, dict) or e.get('failed'):
+            continue
+        if not ct.mots_despece(e):
+            continue
+        photos.append((k, _jour_coherence(k, e), e))
+    yolo = {}
+    for k, _j, _e in photos:
+        a = ANIMAL_STORE.data.get(k)
+        if isinstance(a, dict):
+            sp = {x.get('species') for x in (a.get('animals') or [])
+                  if isinstance(x, dict) and x.get('species')}
+            if sp:
+                yolo[k] = sp
+    vecteurs, sans_pixels = {}, False
+    try:
+        import numpy as np
+        pv = photo_vectors()
+        for k, _j, _e in photos:
+            b = pv.get_b64('photo', k)
+            if b:
+                vecteurs[k] = np.frombuffer(base64.b64decode(b),
+                                            dtype=np.float16).astype(np.float32)
+    except Exception as ex:                                   # noqa: BLE001
+        print(f"  ! coherence : vecteurs indisponibles ({ex})")
+        sans_pixels = True
+    if not vecteurs:
+        # Sans les pixels, la règle retombe sur le calendrier, qui crie au
+        # loup sur toute maison à chat et à chien (47 fois le 12/12). Mieux
+        # vaut ne rien montrer que montrer faux.
+        res = {'groupes': [], 'sans_pixels': True,
+               'calcul_s': round(time.perf_counter() - t0, 1)}
+    else:
+        par_cle = {k: e for k, _j, e in photos}
+        res = {'groupes': [], 'sans_pixels': sans_pixels, 'calcul_s': 0.0}
+        for (dossier, jour), r in ct.incoherences(photos, yolo, vecteurs):
+            membres = r['membres']
+            gid = hashlib.sha1(('\x1f'.join([dossier, jour] + sorted(
+                c for c, _x in membres))).encode('utf-8')).hexdigest()[:12]
+            div = set(r['divergentes'])
+            res['groupes'].append({
+                'id': gid, 'dossier': dossier, 'jour': jour,
+                'especes': r['especes'], 'verdict': r['verdict'],
+                'raisons': r['raisons'],
+                'familles': sorted(r['especes']),
+                'photos': [{
+                    'key': c, 'especes': sorted(x),
+                    'kw': [str(w) for w in (par_cle[c].get('kw_fr') or [])][:14],
+                    'desc': str(par_cle[c].get('desc') or '')[:300],
+                    'yolo': sorted(yolo.get(c, ())),
+                    'divergente': c in div,
+                    'vignette': '/api/thumb?key=' + urllib.parse.quote(
+                        c, safe='')} for c, x in membres]})
+        res['calcul_s'] = round(time.perf_counter() - t0, 1)
+    with _COHERENCE_LOCK:
+        _COHERENCE_MEMO.update(at=time.time(), res=res)
+    return res
+
+
+def appliquer_coherence(cles, garder, dry=False, par=None):
+    """L'humain a dit « c'est un `garder` » : corrige les photos `cles`."""
+    import coherence_tags as ct
+    garder = str(garder or '')
+    if garder not in ct.FAMILLES:
+        return {'ok': False, 'error': f"espèce inconnue : {garder or '(vide)'}"}
+    cles = list(dict.fromkeys(str(c) for c in (cles or []) if c))
+    if not cles:
+        return {'ok': False, 'error': "aucune photo choisie."}
+    if len(cles) > COHERENCE_MAX_CLES:
+        return {'ok': False, 'error': f"trop de photos ({len(cles)} > "
+                                      f"{COHERENCE_MAX_CLES}) : ce geste "
+                                      "corrige UN groupe."}
+    a_faire, intactes, absentes = [], 0, 0
+    for k in cles:
+        e = STORE.data.get(k)
+        if not isinstance(e, dict) or e.get('failed'):
+            absentes += 1
+            continue
+        c = ct.corriger_entree(e, garder)
+        if c['a_corriger']:
+            a_faire.append((k, e, c))
+        else:
+            intactes += 1
+    res = {'ok': True, 'dry': dry, 'garder': garder,
+           'corrigees': len(a_faire), 'intactes': intactes,
+           'absentes': absentes,
+           'apercu': [{'key': k, 'avant': list(e.get('kw_fr') or [])[:14],
+                       'apres': c['kw_fr'][:14], 'retire': c['xmp_del'],
+                       'ajoute': c['xmp_add']} for k, e, c in a_faire[:30]]}
+    if dry or not a_faire:
+        return res
+    journal = [json.dumps({'at': time.time(), 'garder': garder, 'par': par,
+                           'photos': len(a_faire)}, ensure_ascii=False)]
+    with _COHERENCE_LOCK:
+        for k, e, c in a_faire:
+            avant = {ch: copy.deepcopy(e.get(ch)) for ch in _CHAMPS_COHERENCE}
+            e['kw_fr'] = c['kw_fr']
+            e['kw_en'] = c['kw_en']
+            e['a_redecrire'] = {'depuis': round(time.time(), 3),
+                                'pourquoi': 'coherence:' + garder}
+            apres = {ch: copy.deepcopy(e.get(ch)) for ch in _CHAMPS_COHERENCE}
+            journal.append(json.dumps(
+                {'k': k, 'avant': avant, 'apres': apres,
+                 'xmp_del': c['xmp_del'], 'xmp_add': c['xmp_add']},
+                ensure_ascii=False))
+            for t in c['xmp_del']:
+                _enqueue_person_write(k, t, 'del')
+            for t in c['xmp_add']:
+                _enqueue_person_write(k, t, 'add')
+        STORE.flush()
+        _COHERENCE_MEMO['res'] = None
+    try:
+        CORBEILLE_COHERENCE.mkdir(exist_ok=True)
+        ts = time.strftime('%Y%m%d_%H%M%S')
+        jp = CORBEILLE_COHERENCE / f'coherence_{ts}.jsonl'
+        i = 0
+        while jp.exists():
+            i += 1
+            jp = CORBEILLE_COHERENCE / f'coherence_{ts}_{i}.jsonl'
+        jp.write_text("\n".join(journal) + "\n", encoding='utf-8')
+        res['journal'] = jp.name
+    except OSError as ex:
+        print(f"  ! journal de coherence impossible : {ex}")
+    # ASCII PUR : un test peut executer cette ligne sans PYTHONUTF8.
+    print("  Coherence : %d photo(s) corrigee(s) en %s - reversible"
+          % (len(a_faire), garder))
+    return res
+
+
+def annuler_coherence(journal=None):
+    """Défait la dernière correction de cohérence."""
+    try:
+        js = sorted(CORBEILLE_COHERENCE.glob('coherence_*.jsonl'))
+    except OSError:
+        js = []
+    jp = Path(journal) if journal else (js[-1] if js else None)
+    if not jp or not jp.is_file():
+        return {'ok': False, 'error': 'aucune correction à annuler.'}
+    remises, modifiees = 0, 0
+    with _COHERENCE_LOCK:
+        for i, ligne in enumerate(jp.read_text(encoding='utf-8').splitlines()):
+            if not ligne.strip():
+                continue
+            try:
+                op = json.loads(ligne)
+            except ValueError:
+                continue
+            if 'k' not in op:
+                continue
+            e = STORE.data.get(op['k'])
+            if not isinstance(e, dict):
+                continue
+            if {ch: e.get(ch) for ch in _CHAMPS_COHERENCE} != op.get('apres'):
+                modifiees += 1
+                continue
+            for ch, v in (op.get('avant') or {}).items():
+                if v is None:
+                    if ch in e:
+                        del e[ch]
+                else:
+                    e[ch] = v
+            for t in op.get('xmp_add') or []:
+                _enqueue_person_write(op['k'], t, 'del')
+            for t in op.get('xmp_del') or []:
+                _enqueue_person_write(op['k'], t, 'add')
+            remises += 1
+        STORE.flush()
+        _COHERENCE_MEMO['res'] = None
+    try:
+        jp.rename(jp.with_suffix('.jsonl.annule'))
+    except OSError:
+        pass
+    return {'ok': True, 'photos_remises': remises,
+            'photos_modifiees_depuis': modifiees}
+
+
 def annuler_recalage(journal=None):
     """Remet les fiches telles qu'elles etaient avant le dernier recalage.
 
@@ -13935,6 +14160,14 @@ class Handler(BaseHTTPRequestHandler):
             self._send_html(ui_page('arbitrage'))
         elif path == '/api/arbitrage/list':
             self._serve_arbitrage_list()
+        elif path == '/coherence':
+            self._send_html(ui_page('coherence'))
+        elif path == '/api/coherence':
+            # LECTURE SEULE. `forcer=1` refait le calcul (sinon mémo 5 min).
+            forcer = 'forcer=1' in (urllib.parse.urlsplit(self.path).query or '')
+            self._send(200, json.dumps(coherence_groupes(forcer),
+                                       ensure_ascii=False).encode(),
+                       'application/json')
 
         elif path == '/api/status':
             self._serve_status()
@@ -14920,6 +15153,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.startswith('/api/residu/'):
             self._do_residu_post(path)
+            return
+        if path.startswith('/api/coherence/'):
+            self._do_coherence_post(path)
             return
         if path == '/eval/notes':
             self._do_eval_notes()
@@ -16771,6 +17007,25 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, json.dumps({
             "cas": cas, "verdicts": verdicts, "ecartes": d.get('ecartes'),
         }, ensure_ascii=False).encode(), 'application/json')
+
+    def _do_coherence_post(self, path):
+        """Corriger les tags d'un groupe, ou défaire la dernière correction.
+        Admin seul : c'est une écriture dans le fonds (XMP des fichiers)."""
+        if not self._exige_admin('corriger les tags'):
+            return
+        if path == '/api/coherence/appliquer':
+            d = self._read_json_body() or {}
+            res = appliquer_coherence(d.get('cles') or [], d.get('garder'),
+                                      dry=bool(d.get('dry')),
+                                      par=utilisateur_vu())
+        elif path == '/api/coherence/annuler':
+            res = annuler_coherence()
+        else:
+            self._send(404, b'Not found', 'text/plain')
+            return
+        self._send(200 if res.get('ok') else 400,
+                   json.dumps(res, ensure_ascii=False).encode(),
+                   'application/json')
 
     def _do_residu_post(self, path):
         """Enregistre un jugement. N'ATTRIBUE ET NE RETIRE RIEN."""

@@ -187,6 +187,64 @@ class LArbitre(unittest.TestCase):
         self.assertEqual(r['divergentes'], ['c3'])
 
 
+class LaCorrection(unittest.TestCase):
+    """Ce que devient une fiche quand l'humain a tranche (13/12)."""
+
+    def test_le_mot_faux_est_remplace_partout(self):
+        e = photo(['mur', 'chauve-souris', 'oiseau'], kw_en=['bat', 'wall'],
+                  desc='Une chauve-souris peinte sur un mur.')
+        c = ct.corriger_entree(e, 'chouette')
+        self.assertTrue(c['a_corriger'])
+        self.assertEqual(c['fautives'], ['chauve-souris'])
+        self.assertIn('chouette', c['kw_fr'])
+        self.assertNotIn('chauve-souris', c['kw_fr'])
+        self.assertIn('oiseau', c['kw_fr'], "le genre compatible reste")
+        self.assertEqual(c['kw_en'], ['owl', 'wall'])
+        self.assertEqual(sorted(c['xmp_del']), ['bat', 'chauve-souris'])
+        self.assertEqual(sorted(c['xmp_add']), ['chouette', 'owl'])
+
+    def test_la_description_n_est_JAMAIS_reecrite(self):
+        e = photo(['chien'], desc='Un chien dort.')
+        c = ct.corriger_entree(e, 'chat')
+        self.assertNotIn('desc', c)
+        self.assertEqual(e['desc'], 'Un chien dort.')
+
+    def test_les_NOMS_HUMAINS_sont_sacres(self):
+        e = photo(['animal:Chien', 'chien', 'personne:Flo'])
+        c = ct.corriger_entree(e, 'chat')
+        self.assertIn('animal:Chien', c['kw_fr'])
+        self.assertIn('personne:Flo', c['kw_fr'])
+        self.assertNotIn('animal:Chien', c['xmp_del'])
+
+    def test_un_mot_compose_garde_le_reste(self):
+        c = ct.corriger_entree(photo(['chauve-souris sculptee']), 'chouette')
+        self.assertEqual(c['kw_fr'], ['chouette sculptee'])
+
+    def test_pas_de_doublon(self):
+        c = ct.corriger_entree(photo(['chat', 'chien']), 'chat')
+        self.assertEqual(c['kw_fr'], ['chat'])
+        self.assertEqual(c['xmp_del'], ['chien'])
+
+    def test_le_faux_dans_la_description_seule_ajoute_le_juste(self):
+        c = ct.corriger_entree(photo(['jardin'], desc='Un chien.'), 'chat')
+        self.assertTrue(c['a_corriger'])
+        self.assertEqual(c['kw_fr'], ['jardin', 'chat'])
+
+    def test_rien_de_faux_rien_de_touche(self):
+        self.assertFalse(ct.corriger_entree(photo(['oiseau']),
+                                            'chouette')['a_corriger'])
+        self.assertFalse(ct.corriger_entree(photo(['hibou']),
+                                            'chouette')['a_corriger'])
+
+    def test_l_accent_du_mot_pose(self):
+        c = ct.corriger_entree(photo(['ane']), 'chevre')
+        self.assertIn('chèvre', c['kw_fr'])
+
+    def test_une_espece_inconnue_est_refusee(self):
+        with self.assertRaises(ValueError):
+            ct.corriger_entree(photo(['chat']), 'licorne')
+
+
 class LeCasDuMurDeSissi(unittest.TestCase):
     """Le cas reel du 12/12, reconstitue : un mur photographie neuf fois,
     appele chauve-souris 4 fois, oiseau 3 fois, chouette 2 fois."""
@@ -202,6 +260,7 @@ class LeCasDuMurDeSissi(unittest.TestCase):
         self.assertEqual(len(inc), 1)
         (_scene, r), = inc
         self.assertEqual(r['photos'], 9)
+        self.assertEqual(len(r['membres']), 9, "l'ecran montre chaque photo")
         # chauve-souris mene (4) mais YOLO voit un oiseau : contradiction.
         self.assertIsNone(r['verdict'])
         self.assertTrue(any('CONTRADICTION' in x for x in r['raisons']))

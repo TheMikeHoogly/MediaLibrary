@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les tags qui se contredisent</title>
+<!--UI:components-->
+<style>
+/* Un GROUPE est l unite : des photos du meme sujet, prises le meme jour dans
+   le meme dossier, que le tagueur appelle de deux noms d animaux. L humain
+   regarde le groupe, choisit la bete, et coche les photos a corriger.
+   Tokens seuls. background / color / font de <body> vivent dans ui/base.css. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.bar { display: flex; align-items: center; gap: var(--e-3);
+       padding: var(--e-3) var(--e-4); background: var(--salle-2);
+       border-bottom: var(--trait); flex-wrap: wrap; font-size: var(--t-sm); }
+.bar h1 { font: 600 var(--t-lg)/1.2 var(--f-affichage); letter-spacing: -0.01em;
+          color: var(--texte); }
+.bar .sp { margin-left: auto; }
+.compte { font-family: var(--f-donnees); color: var(--texte); }
+
+.feuille { background: var(--papier); color: var(--texte-papier);
+           border-radius: var(--r-md); padding: var(--e-3) var(--e-4);
+           margin: var(--e-3) var(--e-4); max-width: 900px;
+           box-shadow: 0 1px 0 var(--papier-2), 0 8px 24px #0008;
+           font-size: var(--t-sm); line-height: 1.55; }
+.feuille p + p { margin-top: var(--e-2); }
+.feuille b { font-weight: 600; }
+.feuille .aide { color: var(--graphite-p); }
+
+.liste { padding: 0 var(--e-4) var(--e-8); }
+
+.groupe { border: var(--trait); border-radius: var(--r-md);
+          background: var(--salle-2); margin-bottom: var(--e-4); }
+.groupe > header { display: flex; align-items: baseline; gap: var(--e-3);
+                   flex-wrap: wrap; padding: var(--e-2) var(--e-3);
+                   border-bottom: var(--trait); }
+.groupe .jour { font-family: var(--f-donnees); color: var(--texte);
+                font-size: var(--t-sm); }
+.groupe .dossier { color: var(--graphite); font-size: var(--t-xs);
+                   overflow-wrap: anywhere; }
+.groupe .raisons { padding: var(--e-2) var(--e-3) 0; color: var(--graphite);
+                   font-size: var(--t-xs); line-height: 1.5; }
+
+/* Les photos du groupe. Densite par auto-fill : c est la largeur qui decide.
+   Chaque photo est un BOUTON BASCULE (aria-pressed) : coche = a corriger.
+   L indicateur est un liseré --encre (correction), pas une case de 18 px :
+   la tuile entiere est la cible. */
+.photos { display: grid; gap: var(--e-3); padding: var(--e-3);
+          grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 22vw, 220px), 1fr)); }
+.photo { display: flex; flex-direction: column; gap: var(--e-2); text-align: left;
+         background: var(--salle); color: var(--texte); cursor: pointer;
+         border: var(--trait); border-radius: var(--r-sm); padding: var(--e-2);
+         font: var(--t-xs)/1.4 var(--f-texte); min-height: var(--touch); }
+.photo[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--encre); }
+.photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block;
+             background: var(--salle-3); border-radius: var(--r-sm); }
+.photo .etat { font-weight: 600; color: var(--graphite); }
+.photo[aria-pressed="true"] .etat { color: var(--texte); }
+.photo .esp { font-family: var(--f-donnees); color: var(--texte); }
+.photo .kw { color: var(--graphite); overflow-wrap: anywhere; }
+.photo .yolo { font-family: var(--f-donnees); color: var(--graphite); }
+@media (hover: hover) { .photo:hover { background: var(--salle-3); } }
+
+/* Le choix de la bete et le geste. Le chip est le composant canonique :
+   aria-pressed le DIT, la classe ne fait que peindre. */
+.choix { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2);
+         padding: 0 var(--e-3) var(--e-3); font-size: var(--t-sm); }
+.choix .lib { color: var(--graphite); }
+.choix select { min-height: var(--touch); padding: 0 var(--e-2);
+                background: var(--salle-3); color: var(--texte);
+                border: var(--trait); border-radius: var(--r-md);
+                font: var(--t-sm) var(--f-texte); }
+.choix .sp { margin-left: auto; }
+.msg { padding: 0 var(--e-3) var(--e-3); color: var(--graphite);
+       font-size: var(--t-xs); line-height: 1.5; }
+.msg.erreur { color: var(--texte); }
+.msg.erreur::before { content: "\2715  "; color: var(--encre); }
+
+.vide { padding: var(--e-6) var(--e-4); color: var(--graphite);
+        font-size: var(--t-sm); line-height: 1.6; max-width: 62ch; }
+.vide b { color: var(--texte); }
+
+:focus-visible { outline: 2px solid var(--veilleuse); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important;
+                           transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<!--APPNAV-->
+<div class="bar">
+  <h1>Les tags qui se contredisent</h1>
+  <span class="sp"></span>
+  <span class="compte" id="compte">&hellip;</span>
+  <button class="btn" type="button" id="recalculer">Recalculer</button>
+</div>
+
+<section class="feuille">
+  <p>Chaque groupe montre des photos <b>du m&ecirc;me sujet</b> &mdash; m&ecirc;me
+  dossier, m&ecirc;me jour, images proches &mdash; que le tagueur appelle de
+  <b>deux noms d&rsquo;animaux diff&eacute;rents</b>. Choisis ce que c&rsquo;est
+  vraiment, coche les photos &agrave; corriger, puis <b>Corriger</b>.</p>
+  <p class="aide">Les photos qui ne nomment rien de compatible avec la majorit&eacute;
+  sont coch&eacute;es d&rsquo;avance (liser&eacute; rouge). Corriger remplace le
+  mot faux par le bon dans les <b>mots-cl&eacute;s</b>, dans l&rsquo;index et
+  dans le fichier ; la <b>description</b> n&rsquo;est pas r&eacute;&eacute;crite,
+  la photo est marqu&eacute;e pour &ecirc;tre re-d&eacute;crite. Les noms de
+  personnes et d&rsquo;animaux ne sont jamais touch&eacute;s. Chaque correction
+  s&rsquo;annule depuis le bandeau qui la confirme.</p>
+  <p class="aide">Au clavier : <kbd>Tab</kbd> pour aller de photo en photo,
+  <kbd>Espace</kbd> pour cocher ou d&eacute;cocher.</p>
+</section>
+
+<div class="liste" id="liste"><p class="vide">Calcul des groupes&hellip;
+  (quelques secondes : le serveur relit tout l&rsquo;index)</p></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toast-texte"></span>
+  <button class="btn" type="button" id="toast-annuler">Annuler</button>
+</div>
+
+<script>
+var FAMILLES = ['chat', 'chien', 'chouette', 'chauve-souris', 'oiseau',
+  'cheval', 'vache', 'mouton', 'chevre', 'lapin', 'ecureuil', 'renard', 'cerf',
+  'singe', 'tortue', 'poisson', 'papillon', 'canard', 'poule', 'cygne', 'ane',
+  'cochon'];
+var AFFICHE = {chevre: 'chèvre', ane: 'âne', ecureuil: 'écureuil'};
+function nomEsp(x){ return AFFICHE[x] || x; }
+
+function esc(s){return String(s == null ? '' : s).replace(/[&<>"]/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+var GROUPES = {};
+
+function majoritaire(g){
+  var best = null, n = -1;
+  Object.keys(g.especes).forEach(function(k){
+    if (g.especes[k] > n){ best = k; n = g.especes[k]; }
+  });
+  return g.verdict || best;
+}
+
+function rendreGroupe(g){
+  var garder = majoritaire(g);
+  var h = '<article class="groupe" id="g-' + esc(g.id) + '" data-id="' + esc(g.id) + '">' +
+    '<header><span class="jour">' + esc(g.jour) + '</span>' +
+    '<span class="dossier">' + esc(g.dossier) + '</span></header>';
+  if (g.raisons && g.raisons.length)
+    h += '<p class="raisons">' + g.raisons.map(esc).join(' &middot; ') + '</p>';
+  h += '<div class="photos">';
+  g.photos.forEach(function(p, i){
+    var nom = p.key.split(/[\\/]/).pop();
+    h += '<button type="button" class="photo" data-i="' + i + '" aria-pressed="' +
+      (p.divergente ? 'true' : 'false') + '">' +
+      '<img data-src="' + esc(p.vignette) + '" alt="' + esc(nom) + '">' +
+      '<span class="etat">' + (p.divergente ? 'À corriger' : 'Laisser') + '</span>' +
+      '<span class="esp">' + p.especes.map(nomEsp).map(esc).join(', ') + '</span>' +
+      '<span class="kw">' + esc(p.kw.join(', ')) + '</span>' +
+      (p.yolo.length ? '<span class="yolo">YOLO : ' + esc(p.yolo.join(', ')) + '</span>' : '') +
+      '</button>';
+  });
+  h += '</div><div class="choix" role="group" aria-label="Ce que c’est vraiment">' +
+    '<span class="lib">C&rsquo;est&nbsp;:</span>';
+  g.familles.forEach(function(f){
+    h += '<button type="button" class="chip" data-esp="' + esc(f) + '" aria-pressed="' +
+      (f === garder ? 'true' : 'false') + '">' + esc(nomEsp(f)) +
+      ' <span class="n">' + esc(g.especes[f]) + '</span></button>';
+  });
+  h += '<label class="hors-ecran" for="autre-' + esc(g.id) + '">Autre animal</label>' +
+    '<select id="autre-' + esc(g.id) + '" data-autre><option value="">autre&hellip;</option>';
+  FAMILLES.forEach(function(f){
+    if (g.familles.indexOf(f) < 0)
+      h += '<option value="' + esc(f) + '">' + esc(nomEsp(f)) + '</option>';
+  });
+  h += '</select><span class="sp"></span>' +
+    '<button type="button" class="btn btn--confirmer" data-corriger>Corriger</button>' +
+    '</div><p class="msg" data-msg aria-live="polite"></p></article>';
+  return h;
+}
+
+function especeChoisie(art){
+  var sel = art.querySelector('[data-autre]');
+  if (sel.value) return sel.value;
+  var on = art.querySelector('.chip[aria-pressed="true"]');
+  return on ? on.dataset.esp : '';
+}
+
+function majBouton(art){
+  var n = art.querySelectorAll('.photo[aria-pressed="true"]').length;
+  var esp = especeChoisie(art);
+  var b = art.querySelector('[data-corriger]');
+  b.textContent = n ? 'Corriger ' + n + ' photo' + (n > 1 ? 's' : '') +
+    (esp ? ' en « ' + nomEsp(esp) + ' »' : '') : 'Corriger';
+  b.disabled = !n || !esp;
+}
+
+function rendre(d){
+  var l = document.getElementById('liste');
+  var gs = d.groupes || [];
+  GROUPES = {};
+  gs.forEach(function(g){ GROUPES[g.id] = g; });
+  document.getElementById('compte').textContent =
+    gs.length + (gs.length > 1 ? ' groupes' : ' groupe');
+  if (d.sans_pixels){
+    l.innerHTML = '<p class="vide"><b>Les vecteurs d&rsquo;image ne sont pas ' +
+      'disponibles.</b> Sans eux, la r&egrave;gle ne sait pas dire quelles photos ' +
+      'montrent le m&ecirc;me sujet et crierait au loup sur toute maison &agrave; ' +
+      'chat et &agrave; chien : elle pr&eacute;f&egrave;re ne rien montrer. ' +
+      'Lancer la recherche s&eacute;mantique une fois, puis recalculer.</p>';
+    return;
+  }
+  if (!gs.length){
+    l.innerHTML = '<p class="vide"><b>Aucun groupe ne se contredit.</b> Le tagueur ' +
+      'nomme chaque sujet d&rsquo;un seul animal, sur les 22 familles que la ' +
+      'r&egrave;gle conna&icirc;t. Ce qui n&rsquo;y est pas ne l&egrave;ve aucune ' +
+      'alerte.</p>';
+    return;
+  }
+  l.innerHTML = gs.map(rendreGroupe).join('');
+  Array.prototype.forEach.call(l.querySelectorAll('.groupe'), majBouton);
+  if (window.Vignettes) window.Vignettes.brancher(l);
+}
+
+function charger(forcer){
+  document.getElementById('compte').textContent = '…';
+  return fetch('/api/coherence' + (forcer ? '?forcer=1' : ''))
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(rendre)
+    .catch(function(e){
+      document.getElementById('liste').innerHTML =
+        '<p class="vide"><b>Les groupes n&rsquo;ont pas pu &ecirc;tre calcul&eacute;s.</b> ' +
+        esc(String(e)) + ' &mdash; recharger la page.</p>';
+    });
+}
+
+var toast = document.getElementById('toast');
+function montrerToast(t){
+  document.getElementById('toast-texte').textContent = t;
+  document.getElementById('toast-annuler').hidden = false;
+  toast.hidden = false;
+}
+
+// controle: natif -- delegation : chaque cible reelle (.photo, .chip,
+// [data-corriger]) est un <button> natif, atteignable et actionnable au
+// clavier ; #liste ne fait que recevoir le clic qui remonte.
+document.getElementById('liste').addEventListener('click', function(ev){
+  var art = ev.target.closest('.groupe');
+  if (!art) return;
+  var ph = ev.target.closest('.photo');
+  if (ph){
+    var on = ph.getAttribute('aria-pressed') !== 'true';
+    ph.setAttribute('aria-pressed', on ? 'true' : 'false');
+    ph.querySelector('.etat').textContent = on ? 'À corriger' : 'Laisser';
+    majBouton(art);
+    return;
+  }
+  var chip = ev.target.closest('.chip');
+  if (chip){
+    Array.prototype.forEach.call(art.querySelectorAll('.chip'), function(c){
+      c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
+    });
+    art.querySelector('[data-autre]').value = '';
+    majBouton(art);
+    return;
+  }
+  if (ev.target.closest('[data-corriger]')) corriger(art);
+});
+document.getElementById('liste').addEventListener('change', function(ev){
+  var art = ev.target.closest('.groupe');
+  if (!art || !ev.target.matches('[data-autre]')) return;
+  if (ev.target.value)
+    Array.prototype.forEach.call(art.querySelectorAll('.chip'), function(c){
+      c.setAttribute('aria-pressed', 'false');
+    });
+  majBouton(art);
+});
+
+function corriger(art){
+  var g = GROUPES[art.dataset.id];
+  var esp = especeChoisie(art);
+  var cles = [];
+  Array.prototype.forEach.call(art.querySelectorAll('.photo[aria-pressed="true"]'), function(b){
+    cles.push(g.photos[+b.dataset.i].key);
+  });
+  var msg = art.querySelector('[data-msg]');
+  var bouton = art.querySelector('[data-corriger]');
+  bouton.disabled = true;
+  msg.className = 'msg';
+  msg.textContent = 'Correction en cours…';
+  fetch('/api/coherence/appliquer', {method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({cles: cles, garder: esp})})
+    .then(function(r){ return r.json().then(function(d){ return {ok: r.ok, d: d}; }); })
+    .then(function(x){
+      if (!x.ok || !x.d.ok) throw new Error(x.d.error || 'refus du serveur');
+      var d = x.d;
+      var t = d.corrigees + ' photo' + (d.corrigees > 1 ? 's' : '') +
+        ' corrigée' + (d.corrigees > 1 ? 's' : '') + ' en « ' + nomEsp(esp) + ' »' +
+        (d.intactes ? ', ' + d.intactes + ' sans rien de faux' : '') + '.';
+      if (!d.corrigees){
+        msg.textContent = 'Rien à corriger : aucune photo cochée ne nomme un ' +
+          'animal incompatible avec « ' + nomEsp(esp) + ' ».';
+        majBouton(art);
+        return;
+      }
+      montrerToast(t);
+      art.remove();
+      var n = document.querySelectorAll('.groupe').length;
+      document.getElementById('compte').textContent = n + (n > 1 ? ' groupes' : ' groupe');
+    })
+    .catch(function(e){
+      msg.className = 'msg erreur';
+      msg.textContent = 'Correction refusée : ' + e.message + '. Rien n’a été écrit.';
+      majBouton(art);
+    });
+}
+
+document.getElementById('toast-annuler').addEventListener('click', function(){
+  var b = this;
+  b.disabled = true;
+  fetch('/api/coherence/annuler', {method: 'POST'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d.ok) throw new Error(d.error || 'refus du serveur');
+      document.getElementById('toast-texte').textContent =
+        'Annulé : ' + d.photos_remises + ' photo(s) remise(s)' +
+        (d.photos_modifiees_depuis ? ', ' + d.photos_modifiees_depuis +
+         ' laissée(s) telle(s) quelle(s) (modifiées depuis)' : '') + '.';
+      b.hidden = true;
+      return charger(true);
+    })
+    .catch(function(e){
+      document.getElementById('toast-texte').textContent =
+        'Annulation impossible : ' + e.message + '.';
+    })
+    .then(function(){ b.disabled = false; });
+});
+
+document.getElementById('recalculer').addEventListener('click', function(){
+  toast.hidden = true;
+  charger(true);
+});
+
+charger(false);
+</script>
+</body>
+</html>
