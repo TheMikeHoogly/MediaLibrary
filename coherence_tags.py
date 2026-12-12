@@ -55,7 +55,8 @@ __all__ = ['FAMILLES', 'GENRES', 'ESPECE_PAR_MOT', 'LABEL_YOLO',
            'MAJORITE_MIN', 'compatibles',
            'mots_despece', 'scene_de', 'grouper_en_scenes', 'arbitrer',
            'incoherences', 'sous_scenes', 'SEUIL_MEME_SUJET',
-           'EN_PAR_FAMILLE', 'mot_affiche', 'corriger_entree']
+           'EN_PAR_FAMILLE', 'mot_affiche', 'corriger_entree',
+           'mot_libre_valide']
 
 # Les ESPÈCES que le tagueur nomme, et leurs variantes — une famille = une
 # bête. Deux mots d'une même famille ne se contredisent jamais ; deux mots de
@@ -420,7 +421,9 @@ def mot_affiche(espece):
 def _remplacer(liste, fautifs, bon):
     """Remplace chaque mot FAUTIF (mot entier, comparaison normalisée) par
     `bon` dans une liste de mots-clés. Un mot-clé qui ne devient que `bon`
-    alors que `bon` y est déjà disparaît. Rend `(nouvelle, retirés)`."""
+    alors que `bon` y est déjà disparaît. `bon=None` : le mot-clé fautif
+    part EN ENTIER — « petit chat blanc » sans « chat » ne voudrait plus rien
+    dire. Rend `(nouvelle, retirés)`."""
     out, retires = [], []
     for kw in liste:
         s = str(kw)
@@ -434,6 +437,9 @@ def _remplacer(liste, fautifs, bon):
             if nu and nu in fautifs:
                 morceaux[i] = bon
                 change = True
+        if change and bon is None:
+            retires.append(s)
+            continue
         if change:
             retires.append(s)
             neuf = ''.join(morceaux)
@@ -444,7 +450,24 @@ def _remplacer(liste, fautifs, bon):
     return out, retires
 
 
-def corriger_entree(entree, garder):
+# Le mot LIBRE que l'humain tape quand ce n'est AUCUNE des bêtes nommées
+# (13/12 : deux « petits ours en peluche », appelés chat et chien, et que
+# YOLO voyait « cat »). Court, des lettres, jamais « : » — un mot-clé
+# ordinaire ne doit pas pouvoir se faire passer pour un nom humain.
+_MOT_LIBRE = re.compile(r"^[^\W\d_](?:[^\W_]|[ '\-])*$")
+
+
+def mot_libre_valide(mot):
+    m = ' '.join(str(mot or '').split())
+    if not m:
+        return ''
+    if len(m) > 40 or not _MOT_LIBRE.match(m):
+        raise ValueError(f"mot refusé : {m!r} (lettres, espaces, ' et - ; "
+                         "40 caractères au plus)")
+    return m
+
+
+def corriger_entree(entree, garder, mot=None):
     """Ce que devient une fiche quand l'humain dit « c'est un `garder` ».
 
     Rend `{'a_corriger', 'kw_fr', 'kw_en', 'xmp_del', 'xmp_add',
@@ -455,17 +478,29 @@ def corriger_entree(entree, garder):
 
     `xmp_del` / `xmp_add` : ce que le FICHIER doit perdre et gagner. Le XMP
     porte une seule liste, `kw_fr + kw_en` ; on compare donc les unions."""
-    if garder not in FAMILLES:
+    # `garder` vide : AUCUNE des bêtes nommées. Chaque espèce que la photo
+    # nomme est fausse, genre compris ; `mot` (facultatif) prend leur place
+    # en français, l'anglais perd seulement les siens — on ne traduit pas
+    # un mot libre.
+    aucun = not garder
+    if not aucun and garder not in FAMILLES:
         raise ValueError(f"espèce inconnue : {garder}")
+    mot = mot_libre_valide(mot) if aucun else ''
     vide = {'a_corriger': False, 'kw_fr': None, 'kw_en': None,
             'xmp_del': [], 'xmp_add': [], 'fautives': []}
     if not isinstance(entree, dict) or entree.get('failed'):
         return vide
-    fautives = sorted(x for x in _precis(mots_despece(entree))
-                      if not compatibles(x, garder))
+    if aucun:
+        fautives = sorted(mots_despece(entree))
+    else:
+        fautives = sorted(x for x in _precis(mots_despece(entree))
+                          if not compatibles(x, garder))
     if not fautives:
         return vide
-    bon_fr, bon_en = mot_affiche(garder), EN_PAR_FAMILLE[garder][0]
+    if aucun:
+        bon_fr, bon_en = (mot or None), None
+    else:
+        bon_fr, bon_en = mot_affiche(garder), EN_PAR_FAMILLE[garder][0]
     fr_fautifs = {m for f in fautives for m in FAMILLES[f]}
     en_fautifs = {m for f in fautives for m in EN_PAR_FAMILLE.get(f, ())}
     kw_fr0 = list(entree.get('kw_fr') or [])
@@ -475,10 +510,14 @@ def corriger_entree(entree, garder):
     # Le mot juste doit être là, même quand le faux ne vivait que dans la
     # description : la recherche doit trouver la bête, pas seulement perdre
     # l'autre.
-    if garder not in mots_despece({'kw_fr': kw_fr}):
-        kw_fr.append(bon_fr)
-    if not any(_norm(x) in EN_PAR_FAMILLE[garder] for x in kw_en):
-        kw_en.append(bon_en)
+    if aucun:
+        if mot and _norm(mot) not in {_norm(x) for x in kw_fr}:
+            kw_fr.append(mot)
+    else:
+        if garder not in mots_despece({'kw_fr': kw_fr}):
+            kw_fr.append(bon_fr)
+        if not any(_norm(x) in EN_PAR_FAMILLE[garder] for x in kw_en):
+            kw_en.append(bon_en)
     avant = {_norm(x): str(x) for x in kw_fr0 + kw_en0}
     apres = {_norm(x): str(x) for x in kw_fr + kw_en}
     return {'a_corriger': True, 'kw_fr': kw_fr, 'kw_en': kw_en,

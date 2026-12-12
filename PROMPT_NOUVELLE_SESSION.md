@@ -34,35 +34,30 @@ photo « chauve-souris + oiseau » devenait compatible avec les « chouette »).
 | tranchés par l'arbitre seul | **0** ; **19** rendus à l'humain |
 | confusion dominante | chat / chien, 9 groupes |
 
-## 2. LE SUJET DE LA PROCHAINE SESSION — prouver l'écriture, puis fusionner
+## 2. LE SUJET DE LA PROCHAINE SESSION — finir les groupes, puis le second regard
 
-Le 13/12 au soir, la correction a été câblée sur la branche
-`feat/corriger-les-tags-qui-se-contredisent` (`main` intacte) :
+Le 13/12 au soir, **la correction est livrée et prouvée** :
 
-- `coherence_tags.corriger_entree` (règle PURE, 32 tests) : le mot fautif
-  remplacé dans `kw_fr` et `kw_en`, la description intacte, les noms humains
-  sacrés ; `xmp_del` / `xmp_add` pour le fichier.
-- `server.py` : `coherence_groupes()` (calcul en direct, mémo 5 min),
-  `appliquer_coherence()` (index + file XMP + journal
-  `_corbeille_coherence/`, marque `a_redecrire`), `annuler_coherence()`.
-  Routes `GET /api/coherence`, `POST /api/coherence/appliquer|annuler`
-  (admin). Banc sur l'arbre : `test_coherence_route.py`.
-- `ui/pages/coherence.html`, lien depuis les Réglages. **Vue en réel** :
-  19 groupes, vignettes, divergentes pré-cochées.
+- page **`/coherence`** (lien depuis les Réglages) ; routes
+  `GET /api/coherence`, `POST /api/coherence/appliquer|annuler` (admin) ;
+- `coherence_tags.corriger_entree` (règle PURE, 37 tests) : mot fautif
+  remplacé dans `kw_fr` et `kw_en`, description intacte, noms humains sacrés,
+  photo marquée `a_redecrire` ; **« aucun de ces animaux »** + mot libre ;
+- **preuve** : 6 corrections de Mike (7 photos, dont le mur de Sissi),
+  XMP relus sur le NAS par `verifier_xmp_coherence.py` → 7/7 ; contre-épreuve
+  `--inverse` → 7/7 écarts. Journal : `_corbeille_coherence/`.
 
-**Pas encore vu : l'ÉCRITURE.** Le mode automatique a refusé que Claude
-corrige puis annule un groupe dans le fonds. Donc, d'abord :
+À faire, dans l'ordre :
 
-1. Mike fait UNE correction sur `/coherence` (un groupe évident).
-2. Vérifier : la fiche (`kw_fr`, `kw_en`, `a_redecrire`) ; le journal dans
-   `_corbeille_coherence/` ; la file XMP vidée sans échec
-   (`_file_personnes_echecs.jsonl`) ; le XMP du fichier (exiftool) ; le
-   groupe disparu après *Recalculer* ; *Annuler* rend la fiche à l'octet.
-3. Alors seulement : `livrer` (fusion dans `main`).
-
-Ensuite : (c) un second regard pour ce que YOLO ne connaît pas, et le
-re-tagging des photos marquées `a_redecrire` (sur ~20 photos, pas 43 000).
-Ne pas élargir les 22 familles avant d'avoir traité celles-là.
+1. **Voir *Annuler* en réel** (pas encore fait), puis relancer
+   `verifier_xmp_coherence.py` : la correction annulée doit être jugée
+   conforme à l'inverse.
+2. Mike finit les ~13 groupes restants.
+3. (c) le **re-tagging** des photos marquées `a_redecrire` (leur description
+   dit encore l'ancien mot) — sur une poignée de photos, pas 43 000.
+4. YOLO s'est trompé sur les peluches (`cat`) et les éphémères (`bird`) : le
+   second regard ne juge pas. Ne pas élargir les 22 familles avant d'avoir
+   fini celles-là.
 
 ## 3. Les pièges
 

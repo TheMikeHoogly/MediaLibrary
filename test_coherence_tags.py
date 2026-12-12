@@ -245,6 +245,44 @@ class LaCorrection(unittest.TestCase):
             ct.corriger_entree(photo(['chat']), 'licorne')
 
 
+class AucunDeCesAnimaux(unittest.TestCase):
+    """13/12, vu par Mike sur /coherence : deux petits ours en peluche,
+    appeles << chat >> et << chien >>, et YOLO disait << cat >> sur les deux.
+    Aucune des betes nommees n'est la bonne."""
+
+    def test_le_mot_libre_remplace_toutes_les_especes(self):
+        e = photo(['petit chat blanc', 'poubelle rouge'], kw_en=['cat', 'toy'])
+        c = ct.corriger_entree(e, '', 'ours en peluche')
+        self.assertEqual(c['fautives'], ['chat'])
+        self.assertEqual(c['kw_fr'], ['petit ours en peluche blanc',
+                                      'poubelle rouge', 'ours en peluche'])
+        self.assertEqual(c['kw_en'], ['toy'], "on ne traduit pas un mot libre")
+
+    def test_sans_mot_le_mot_cle_fautif_part_en_entier(self):
+        c = ct.corriger_entree(photo(['chien blanc et bleu', 'mur ancien']), '')
+        self.assertEqual(c['kw_fr'], ['mur ancien'])
+        self.assertEqual(c['xmp_del'], ['chien blanc et bleu'])
+        self.assertEqual(c['xmp_add'], [])
+
+    def test_meme_le_genre_part(self):
+        c = ct.corriger_entree(photo(['oiseau', 'chouette']), '', 'peluche')
+        self.assertEqual(sorted(c['fautives']), ['chouette', 'oiseau'])
+        self.assertEqual(c['kw_fr'], ['peluche'])
+
+    def test_les_noms_humains_restent(self):
+        c = ct.corriger_entree(photo(['animal:Mutz', 'chat']), '', 'peluche')
+        self.assertEqual(c['kw_fr'], ['animal:Mutz', 'peluche'])
+
+    def test_le_mot_libre_ne_peut_pas_se_deguiser_en_nom(self):
+        for mauvais in ('personne:Flo', 'a' * 41, '123', '<b>', 'chat; rm'):
+            with self.assertRaises(ValueError, msg=mauvais):
+                ct.corriger_entree(photo(['chat']), '', mauvais)
+        self.assertEqual(ct.mot_libre_valide("  ours  en   peluche "),
+                         'ours en peluche')
+        self.assertEqual(ct.mot_libre_valide("p\u00e2te-\u00e0-sel"),
+                         'p\u00e2te-\u00e0-sel')
+
+
 class LeCasDuMurDeSissi(unittest.TestCase):
     """Le cas reel du 12/12, reconstitue : un mur photographie neuf fois,
     appele chauve-souris 4 fois, oiseau 3 fois, chouette 2 fois."""

@@ -73,6 +73,10 @@
                 border: var(--trait); border-radius: var(--r-md);
                 font: var(--t-sm) var(--f-texte); }
 .choix .sp { margin-left: auto; }
+.choix input[type="text"] { min-height: var(--touch); padding: 0 var(--e-2);
+                            background: var(--salle-3); color: var(--texte);
+                            border: var(--trait); border-radius: var(--r-md);
+                            font: var(--t-sm) var(--f-texte); min-width: 14ch; }
 .msg { padding: 0 var(--e-3) var(--e-3); color: var(--graphite);
        font-size: var(--t-xs); line-height: 1.5; }
 .msg.erreur { color: var(--texte); }
@@ -110,6 +114,10 @@
   la photo est marqu&eacute;e pour &ecirc;tre re-d&eacute;crite. Les noms de
   personnes et d&rsquo;animaux ne sont jamais touch&eacute;s. Chaque correction
   s&rsquo;annule depuis le bandeau qui la confirme.</p>
+  <p class="aide">Si ce n&rsquo;est <b>aucun</b> des animaux nomm&eacute;s (une
+  peluche, un insecte&hellip;), choisis <b>aucun de ces animaux</b> dans la liste
+  et &eacute;cris ce que c&rsquo;est : ce mot remplace les leurs. Laiss&eacute;
+  vide, les mots-cl&eacute;s qui les nommaient partent.</p>
   <p class="aide">Au clavier : <kbd>Tab</kbd> pour aller de photo en photo,
   <kbd>Espace</kbd> pour cocher ou d&eacute;cocher.</p>
 </section>
@@ -170,17 +178,24 @@ function rendreGroupe(g){
       ' <span class="n">' + esc(g.especes[f]) + '</span></button>';
   });
   h += '<label class="hors-ecran" for="autre-' + esc(g.id) + '">Autre animal</label>' +
-    '<select id="autre-' + esc(g.id) + '" data-autre><option value="">autre&hellip;</option>';
+    '<select id="autre-' + esc(g.id) + '" data-autre><option value="">autre&hellip;</option>' +
+    '<option value="__aucun">aucun de ces animaux&hellip;</option>';
   FAMILLES.forEach(function(f){
     if (g.familles.indexOf(f) < 0)
       h += '<option value="' + esc(f) + '">' + esc(nomEsp(f)) + '</option>';
   });
-  h += '</select><span class="sp"></span>' +
+  h += '</select>' +
+    '<label class="hors-ecran" for="mot-' + esc(g.id) + '">Ce que c’est vraiment</label>' +
+    '<input type="text" id="mot-' + esc(g.id) + '" data-mot maxlength="40" ' +
+    'placeholder="ce que c’est (facultatif)" hidden>' +
+    '<span class="sp"></span>' +
     '<button type="button" class="btn btn--confirmer" data-corriger>Corriger</button>' +
     '</div><p class="msg" data-msg aria-live="polite"></p></article>';
   return h;
 }
 
+// '__aucun' : aucune des betes nommees (des peluches, des ephemeres...) --
+// leurs mots partent, et le mot libre, s il y en a un, prend leur place.
 function especeChoisie(art){
   var sel = art.querySelector('[data-autre]');
   if (sel.value) return sel.value;
@@ -192,8 +207,13 @@ function majBouton(art){
   var n = art.querySelectorAll('.photo[aria-pressed="true"]').length;
   var esp = especeChoisie(art);
   var b = art.querySelector('[data-corriger]');
-  b.textContent = n ? 'Corriger ' + n + ' photo' + (n > 1 ? 's' : '') +
-    (esp ? ' en « ' + nomEsp(esp) + ' »' : '') : 'Corriger';
+  var mot = art.querySelector('[data-mot]').value.trim();
+  var cible = esp === '__aucun'
+    ? (mot ? ' en « ' + mot + ' »' : ' : retirer ' +
+       GROUPES[art.dataset.id].familles.map(nomEsp).join(', '))
+    : (esp ? ' en « ' + nomEsp(esp) + ' »' : '');
+  b.textContent = n ? 'Corriger ' + n + ' photo' + (n > 1 ? 's' : '') + cible
+                    : 'Corriger';
   b.disabled = !n || !esp;
 }
 
@@ -263,6 +283,7 @@ document.getElementById('liste').addEventListener('click', function(ev){
       c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
     });
     art.querySelector('[data-autre]').value = '';
+    art.querySelector('[data-mot]').hidden = true;
     majBouton(art);
     return;
   }
@@ -271,6 +292,8 @@ document.getElementById('liste').addEventListener('click', function(ev){
 document.getElementById('liste').addEventListener('change', function(ev){
   var art = ev.target.closest('.groupe');
   if (!art || !ev.target.matches('[data-autre]')) return;
+  art.querySelector('[data-mot]').hidden = ev.target.value !== '__aucun';
+  if (ev.target.value === '__aucun') art.querySelector('[data-mot]').focus();
   if (ev.target.value)
     Array.prototype.forEach.call(art.querySelectorAll('.chip'), function(c){
       c.setAttribute('aria-pressed', 'false');
@@ -281,6 +304,8 @@ document.getElementById('liste').addEventListener('change', function(ev){
 function corriger(art){
   var g = GROUPES[art.dataset.id];
   var esp = especeChoisie(art);
+  var mot = art.querySelector('[data-mot]').value.trim();
+  var aucun = esp === '__aucun';
   var cles = [];
   Array.prototype.forEach.call(art.querySelectorAll('.photo[aria-pressed="true"]'), function(b){
     cles.push(g.photos[+b.dataset.i].key);
@@ -292,17 +317,22 @@ function corriger(art){
   msg.textContent = 'Correction en cours…';
   fetch('/api/coherence/appliquer', {method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({cles: cles, garder: esp})})
+      body: JSON.stringify({cles: cles, garder: aucun ? '' : esp,
+                            mot: aucun ? mot : ''})})
     .then(function(r){ return r.json().then(function(d){ return {ok: r.ok, d: d}; }); })
     .then(function(x){
       if (!x.ok || !x.d.ok) throw new Error(x.d.error || 'refus du serveur');
       var d = x.d;
+      var quoi = aucun ? (mot ? ' en « ' + mot + ' »' : ', animaux retirés')
+                       : ' en « ' + nomEsp(esp) + ' »';
       var t = d.corrigees + ' photo' + (d.corrigees > 1 ? 's' : '') +
-        ' corrigée' + (d.corrigees > 1 ? 's' : '') + ' en « ' + nomEsp(esp) + ' »' +
+        ' corrigée' + (d.corrigees > 1 ? 's' : '') + quoi +
         (d.intactes ? ', ' + d.intactes + ' sans rien de faux' : '') + '.';
       if (!d.corrigees){
-        msg.textContent = 'Rien à corriger : aucune photo cochée ne nomme un ' +
-          'animal incompatible avec « ' + nomEsp(esp) + ' ».';
+        msg.textContent = aucun
+          ? 'Rien à corriger : aucune photo cochée ne nomme un animal.'
+          : 'Rien à corriger : aucune photo cochée ne nomme un ' +
+            'animal incompatible avec « ' + nomEsp(esp) + ' ».';
         majBouton(art);
         return;
       }
@@ -317,6 +347,11 @@ function corriger(art){
       majBouton(art);
     });
 }
+
+document.getElementById('liste').addEventListener('input', function(ev){
+  var art = ev.target.closest('.groupe');
+  if (art && ev.target.matches('[data-mot]')) majBouton(art);
+});
 
 document.getElementById('toast-annuler').addEventListener('click', function(){
   var b = this;

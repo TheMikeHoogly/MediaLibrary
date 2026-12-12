@@ -51,15 +51,15 @@ vaut mieux qu'un inventaire qu'on admire.
 
 ---
 
-**13/12 — la correction est câblée** (branche, `main` intacte jusqu'à la
-première correction vue en réel). Page **`/coherence`** (lien depuis les
+**13/12 — la correction est câblée, et PROUVÉE** : 6 corrections de Mike,
+7 photos, XMP relus sur le NAS 7/7 (`verifier_xmp_coherence.py`, contre-épreuve
+7/7). Ajouté le soir même sur ce que Mike a vu : **« aucun de ces animaux »**
++ mot libre (peluches, éphémères). Page **`/coherence`** (lien depuis les
 Réglages) : les groupes calculés en direct, la bête à choisir, les photos à
 cocher, *Corriger* puis *Annuler* dans le bandeau. Routes
 `GET /api/coherence`, `POST /api/coherence/appliquer|annuler` (admin). Vue
 en réel : 19 groupes, vignettes, pré-cochage des divergentes. **Pas encore
-vu : l'écriture** — le mode automatique a refusé que Claude corrige puis
-annule un groupe dans le fonds. Premier geste de Mike = la preuve, puis
-fusion. Reste (c) : le second regard pour ce que YOLO ne connaît pas, et
+vu : *Annuler* en réel.** Reste (c) : le second regard pour ce que YOLO ne connaît pas, et
 le re-tagging des photos marquées `a_redecrire`.
 
 ## Le 6ᵉ axe — LES MOTS ÉCRITS (12/12, demande de Mike)

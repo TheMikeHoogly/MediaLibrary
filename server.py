@@ -6075,12 +6075,21 @@ def coherence_groupes(forcer=False):
     return res
 
 
-def appliquer_coherence(cles, garder, dry=False, par=None):
-    """L'humain a dit « c'est un `garder` » : corrige les photos `cles`."""
+def appliquer_coherence(cles, garder, dry=False, par=None, mot=None):
+    """L'humain a dit « c'est un `garder` » : corrige les photos `cles`.
+
+    `garder` vide : ce n'est AUCUNE des bêtes nommées (13/12, deux ours en
+    peluche appelés chat et chien). Leurs mots partent ; `mot`, facultatif,
+    prend leur place."""
     import coherence_tags as ct
     garder = str(garder or '')
-    if garder not in ct.FAMILLES:
-        return {'ok': False, 'error': f"espèce inconnue : {garder or '(vide)'}"}
+    if garder and garder not in ct.FAMILLES:
+        return {'ok': False, 'error': f"espèce inconnue : {garder}"}
+    try:
+        mot = ct.mot_libre_valide(mot) if not garder else ''
+    except ValueError as ex:
+        return {'ok': False, 'error': str(ex)}
+    quoi = garder or ('mot:' + mot if mot else 'aucun')
     cles = list(dict.fromkeys(str(c) for c in (cles or []) if c))
     if not cles:
         return {'ok': False, 'error': "aucune photo choisie."}
@@ -6094,12 +6103,12 @@ def appliquer_coherence(cles, garder, dry=False, par=None):
         if not isinstance(e, dict) or e.get('failed'):
             absentes += 1
             continue
-        c = ct.corriger_entree(e, garder)
+        c = ct.corriger_entree(e, garder, mot)
         if c['a_corriger']:
             a_faire.append((k, e, c))
         else:
             intactes += 1
-    res = {'ok': True, 'dry': dry, 'garder': garder,
+    res = {'ok': True, 'dry': dry, 'garder': garder, 'mot': mot,
            'corrigees': len(a_faire), 'intactes': intactes,
            'absentes': absentes,
            'apercu': [{'key': k, 'avant': list(e.get('kw_fr') or [])[:14],
@@ -6107,7 +6116,7 @@ def appliquer_coherence(cles, garder, dry=False, par=None):
                        'ajoute': c['xmp_add']} for k, e, c in a_faire[:30]]}
     if dry or not a_faire:
         return res
-    journal = [json.dumps({'at': time.time(), 'garder': garder, 'par': par,
+    journal = [json.dumps({'at': time.time(), 'garder': quoi, 'par': par,
                            'photos': len(a_faire)}, ensure_ascii=False)]
     with _COHERENCE_LOCK:
         for k, e, c in a_faire:
@@ -6115,7 +6124,7 @@ def appliquer_coherence(cles, garder, dry=False, par=None):
             e['kw_fr'] = c['kw_fr']
             e['kw_en'] = c['kw_en']
             e['a_redecrire'] = {'depuis': round(time.time(), 3),
-                                'pourquoi': 'coherence:' + garder}
+                                'pourquoi': 'coherence:' + quoi}
             apres = {ch: copy.deepcopy(e.get(ch)) for ch in _CHAMPS_COHERENCE}
             journal.append(json.dumps(
                 {'k': k, 'avant': avant, 'apres': apres,
@@ -6141,7 +6150,7 @@ def appliquer_coherence(cles, garder, dry=False, par=None):
         print(f"  ! journal de coherence impossible : {ex}")
     # ASCII PUR : un test peut executer cette ligne sans PYTHONUTF8.
     print("  Coherence : %d photo(s) corrigee(s) en %s - reversible"
-          % (len(a_faire), garder))
+          % (len(a_faire), quoi.encode('ascii', 'replace').decode()))
     return res
 
 
@@ -17017,7 +17026,8 @@ class Handler(BaseHTTPRequestHandler):
             d = self._read_json_body() or {}
             res = appliquer_coherence(d.get('cles') or [], d.get('garder'),
                                       dry=bool(d.get('dry')),
-                                      par=utilisateur_vu())
+                                      par=utilisateur_vu(),
+                                      mot=d.get('mot'))
         elif path == '/api/coherence/annuler':
             res = annuler_coherence()
         else:
