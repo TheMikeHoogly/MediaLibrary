@@ -19,6 +19,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -652,6 +653,96 @@ class TestGeneration(unittest.TestCase):
         i_kill = src.index('taskkill /F /T /FI')
         self.assertLess(i_gen, i_kill,
                         "la generation doit etre ecrite AVANT tout kill")
+
+
+
+class LAgentDitQuIlTravaille(unittest.TestCase):
+    """Les ~7 minutes muettes (12/12).
+
+    L'agent consomme l'ordre AVANT d'agir et n'ecrivait son rapport qu'a la
+    FIN : pendant tout ce temps `_etat_git.json` portait le rapport
+    PRECEDENT, parfois vieux de deux mois. << il travaille >>, << il est
+    mort >> et << la machine dort >> etaient indiscernables -- et les trois
+    sont arrives le meme soir. Ce qui est protege ici : le rapport d'attente
+    existe, il se DISTINGUE d'un verdict, et il ne pollue pas l'historique.
+    """
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.etat = self.tmp / ga.FICHIER_ETAT
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def lire(self):
+        import json
+        return json.loads(self.etat.read_text(encoding='utf-8'))
+
+    def test_un_en_cours_n_est_NI_un_succes_NI_un_refus(self):
+        r = ga.rapport_en_cours('livrer')
+        self.assertEqual(r['etat'], ga.EN_COURS)
+        self.assertIsNone(r['ok'], "`False` se lirait comme un REFUS")
+        self.assertIsNone(r['refus'])
+        self.assertEqual(r['commande'], 'livrer')
+        self.assertLessEqual(abs(r['quand'] - time.time()), 5)
+
+    def test_il_dit_CE_QU_il_livre_quand_il_peut_le_lire(self):
+        (self.tmp / ga.SESSION_COMMIT).write_text(
+            "branche=feat/x\ntitre=Un titre\n", encoding='utf-8')
+        r = ga.rapport_en_cours('commit', self.tmp)
+        self.assertEqual(r['branche'], 'feat/x')
+        self.assertEqual(r['titre'], 'Un titre')
+
+    def test_sans_SESSION_COMMIT_il_n_invente_rien(self):
+        r = ga.rapport_en_cours('commit', self.tmp)
+        self.assertEqual((r['branche'], r['titre']), ('', ''))
+
+    def test_le_rapport_final_REMPLACE_son_en_cours(self):
+        """Sinon l'historique se remplit de brouillons et le dernier verdict
+        VRAI en sort deux fois plus vite."""
+        ga.ecrire_etat(self.etat, {'quand': 1, 'commande': 'commit',
+                                   'ok': True, 'etat': ga.FINI})
+        ga.ecrire_etat(self.etat, ga.rapport_en_cours('livrer'))
+        ga.ecrire_etat(self.etat, {'quand': 3, 'commande': 'livrer',
+                                   'ok': True, 'etat': ga.FINI},
+                       archiver=False)
+        d = self.lire()
+        self.assertEqual(d['dernier']['quand'], 3)
+        self.assertEqual(len(d['historique']), 1)
+        self.assertEqual(d['historique'][0]['quand'], 1)
+        for vieux in d['historique']:
+            self.assertNotEqual(vieux.get('etat'), ga.EN_COURS)
+
+    def test_un_agent_MORT_laisse_son_en_cours_en_place(self):
+        """C'est le but : le rapport d'attente SURVIT a la mort de l'agent,
+        et c'est lui qui dit qu'il y a eu mort."""
+        ga.ecrire_etat(self.etat, {'quand': 1, 'commande': 'commit',
+                                   'ok': True, 'etat': ga.FINI})
+        ga.ecrire_etat(self.etat, ga.rapport_en_cours('livrer'))
+        # ... l'agent meurt ici, rien d'autre n'est ecrit ...
+        d = self.lire()
+        self.assertEqual(d['dernier']['etat'], ga.EN_COURS)
+        self.assertEqual(d['historique'][0]['quand'], 1,
+                         "le dernier verdict VRAI ne doit pas etre perdu")
+
+    def test_le_resume_distingue_les_trois_etats(self):
+        attente = ga._resume(ga.rapport_en_cours('livrer'))
+        self.assertIn('EN COURS', attente)
+        self.assertNotIn('REFUS', attente)
+        vieux = ga.rapport_en_cours('livrer', quand=time.time() - 1200)
+        self.assertIn('mort', ga._resume(vieux).lower())
+        self.assertIn('REFUS', ga._resume(
+            {'quand': 0, 'commande': 'livrer', 'ok': False,
+             'refus': 'lint', 'etat': ga.FINI}))
+
+    def test_la_boucle_ECRIT_avant_de_livrer(self):
+        """La greffe elle-meme : dans `main`, l'ecriture de l'attente vient
+        AVANT l'appel a `livrer`. Un banc qui ne verifie que la fonction
+        laisserait passer un appel oublie."""
+        src = Path(ga.__file__).read_text(encoding='utf-8')
+        i_att = src.index('ecrire_etat(fetat, rapport_en_cours(commande, projet))')
+        i_liv = src.index('rap = livrer(projet, commande)')
+        self.assertLess(i_att, i_liv)
 
 
 if __name__ == '__main__':

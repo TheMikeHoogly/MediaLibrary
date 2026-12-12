@@ -107,7 +107,24 @@ __all__ = ['FICHIER_COMMANDE', 'FICHIER_ETAT', 'COMMANDES', 'DEFAUT',
            'PERIODE_S', 'lire_commande', 'ecrire_commande',
            'lire_session_commit', 'motif_branche', 'motif_fichiers',
            'graphe_du_serveur', 'py_a_observer', 'tests_pour',
-           'porcelain']
+           'porcelain', 'rapport_en_cours', 'EN_COURS', 'FINI']
+
+# ─── Les deux ÉTATS d'un rapport (12/12/2026) ───────────────────────────────
+#
+# POURQUOI. L'agent consomme l'ordre AVANT de travailler, et met ~7 minutes
+# quand `server.py` est touché (il fait tourner ~80 bancs). Pendant tout ce
+# temps, `_etat_git.json` portait encore le rapport PRÉCÉDENT — celui d'une
+# autre session, parfois d'un autre mois. Vu du dehors, « il travaille »,
+# « il est mort » et « la machine s'est endormie » étaient INDISCERNABLES.
+#
+# Le 12/12 les trois se sont produits dans la même soirée : une livraison a
+# disparu avec la mise en veille de la machine, et il a fallu relire
+# `.git/logs` pour comprendre qu'elle n'avait jamais eu lieu.
+#
+# C'est le même défaut que la fenêtre d'agent minimisée du 19/08 : morte-née
+# et en écoute se ressemblaient. La réponse est la même — **dire ce qu'on
+# fait pendant qu'on le fait**, pas seulement à la fin.
+EN_COURS, FINI = 'en cours', 'fini'
 
 FICHIER_COMMANDE = '_commande_git.txt'
 FICHIER_ETAT = '_etat_git.json'
@@ -732,15 +749,48 @@ def livrer(projet, commande):
     return rap
 
 
-def ecrire_etat(chemin, rapport, garde=10):
+def rapport_en_cours(commande, projet=None, quand=None):
+    """Le rapport qu'on écrit AVANT de travailler : même forme que le final,
+    `etat` à `en cours` et `ok` à **None**.
+
+    `None` et non `False` : un refus est un verdict, un travail en cours n'en
+    est pas un. Un lecteur qui teste `ok` tombe sur le même faux que pour un
+    refus — c'est pourquoi `etat` existe et doit être lu EN PREMIER.
+
+    La branche et le titre sont lus dans `SESSION_COMMIT.txt` quand il est
+    lisible : savoir CE QUI est en train d'être livré vaut mieux que savoir
+    qu'on livre. Illisible, on n'invente rien et on laisse vide — les
+    contrôles diront pourquoi, deux minutes plus tard."""
+    sc = {'branche': '', 'titre': ''}
+    if projet is not None:
+        try:
+            sc = lire_session_commit(
+                (Path(projet) / SESSION_COMMIT).read_text(
+                    encoding='utf-8-sig', errors='replace')) or sc
+        except (OSError, ValueError, TypeError):
+            pass
+    return {'quand': quand if quand is not None else time.time(),
+            'commande': commande, 'etat': EN_COURS, 'ok': None, 'refus': None,
+            'notes': ["ordre pris, controles et bancs en cours "
+                      "(~7 min si server.py est touche)"],
+            'etapes': [], 'branche': sc.get('branche') or '',
+            'titre': sc.get('titre') or '', 'commit': ''}
+
+
+def ecrire_etat(chemin, rapport, garde=10, archiver=True):
     """Écrit le rapport, en gardant les `garde` derniers. Atomique, comme tout
-    ce que ce projet écrit : le fichier est lu par la sandbox et par le bat."""
+    ce que ce projet écrit : le fichier est lu par la sandbox et par le bat.
+
+    `archiver=False` REMPLACE le dernier rapport au lieu de le pousser dans
+    l'historique : c'est ce qu'on fait quand le rapport final vient remplacer
+    son propre « en cours ». Sans cela, l'historique se remplirait de brouillons
+    et la dernière livraison VRAIE en sortirait deux fois plus vite."""
     chemin = Path(chemin)
     hist = []
     try:
         vieux = json.loads(chemin.read_text(encoding='utf-8'))
         hist = vieux.get('historique') or []
-        if vieux.get('dernier'):
+        if vieux.get('dernier') and archiver:
             hist = [vieux['dernier']] + hist
     except (OSError, ValueError, TypeError):
         hist = []
@@ -754,6 +804,12 @@ def ecrire_etat(chemin, rapport, garde=10):
 
 def _resume(rap):
     q = time.strftime('%H:%M:%S', time.localtime(rap.get('quand') or 0))
+    if rap.get('etat') == EN_COURS:
+        depuis = int(max(0, time.time() - (rap.get('quand') or 0)))
+        return (f"[{q}] EN COURS ({rap.get('commande')}) depuis {depuis} s"
+                + (f" — {rap.get('titre')}" if rap.get('titre') else "")
+                + ("  ⚠ au-dela de ~10 min, l'agent est probablement mort"
+                   if depuis > 600 else ""))
     if rap.get('ok'):
         return f"[{q}] OK {rap.get('commande')} {rap.get('commit')} " \
                f"sur {rap.get('branche')} — {rap.get('titre')}"
@@ -810,6 +866,7 @@ def main(argv):
     if commande == PING:
         ecrire_commande(fcmd, RIEN)
         ecrire_etat(fetat, {'quand': time.time(), 'commande': PING, 'ok': True,
+                            'etat': FINI,
                             'refus': None, 'notes': ["en écoute, rien tenté"],
                             'etapes': [], 'branche': '', 'titre': '',
                             'commit': ''})
@@ -818,8 +875,15 @@ def main(argv):
     # Consommée AVANT d'agir : si l'agent meurt en route, il ne recommencera
     # pas tout seul au tour suivant. Une livraison ne se rejoue pas à l'aveugle.
     ecrire_commande(fcmd, RIEN)
+    # DIRE QU'ON TRAVAILLE, avant de travailler. Sans cette ligne, les ~7
+    # minutes qui suivent sont muettes et le fichier d'état ment par omission.
+    ecrire_etat(fetat, rapport_en_cours(commande, projet))
+    print("[agent git] ordre pris : %s — controles et bancs en cours." % commande)
     rap = livrer(projet, commande)
-    ecrire_etat(fetat, rap)
+    rap['etat'] = FINI
+    # `archiver=False` : le rapport final remplace SON « en cours », il ne
+    # l'empile pas. L'historique ne garde que des verdicts.
+    ecrire_etat(fetat, rap, archiver=False)
     print(_resume(rap))
     for n in rap.get('notes') or []:
         print("   -", n)

@@ -65,22 +65,30 @@ onze bancs dans `test_jeton_banc.py`.
      sur `--hote 127.0.0.1` la vraie galerie.
    - **L'agent git est MUET pendant qu'il travaille** (§ 2).
 
-## 2. LE SUJET DE LA PROCHAINE SESSION — l'agent git est MUET
+## 2. LE SUJET DE LA PROCHAINE SESSION — la planche, puis le tagueur
 
-**L'agent git consomme l'ordre avant de travailler** et n'écrit son rapport qu'à la FIN. Entre les deux,
-`_etat_git.json` porte encore le rapport PRÉCÉDENT — ici celui du 04/10.
-Pendant ces ~7 minutes, « il travaille », « il est mort » et « la machine
-s'est endormie » sont indiscernables de l'extérieur. C'est exactement arrivé :
-une première tentative a disparu avec la mise en veille de la machine.
-**À corriger : écrire un rapport « en cours » dès la prise de l'ordre** —
-l'ordre, l'heure, et l'état. C'est le même défaut que la fenêtre d'agent
-minimisée du 19/08 : morte-née et en écoute étaient indiscernables.
+Les deux instruments cassés le 12/12 sont réparés : Chrome (c'était le
+mauvais navigateur) et l'agent git (il dit maintenant `etat: en cours` dès
+qu'il prend l'ordre). **Deux cibles, dans cet ordre :**
 
-**Deuxième chantier du même ordre : rendre l'œil à Chrome.** Le jeton couvre
-l'API ; la PAGE (ce que l'humain voit : la ligne de compréhension, les puces,
-la planche) n'a aucun substitut. Deux pistes : re-donner la permission de site
-à l'extension, ou un banc qui rend la page en Playwright depuis la machine —
-mais il faudrait qu'il porte le jeton, et le jeton ne couvre pas `/ui/`.
+1. **La vraie pagination de la planche (§ C3 de `PERFORMANCE.md`)** — il reste
+   **~3,9 s SERVEUR** sur le fonds : `mode_index` ~1 s, `envoi` ~1 s (gzip
+   niveau 6 ≈ 0,5 s ; le niveau 1 rendrait ~270 ms contre +0,9 Mo — à juger
+   pour les comptes distants), puis `gabarit`, `marques`, `index`, `motifs`.
+   Plusieurs sessions : tri et filtres côté serveur, visionneuse, diaporama.
+2. **Le tagueur se trompe, et on peut enfin le VOIR.** Le 6ᵉ axe a rendu
+   visibles ses erreurs : `q=chauve-souris` sort neuf photos d'un mur
+   décoratif qui montre une **chouette** — le tagueur écrit « chauve-souris »
+   sur l'une et « chouette » sur sa voisine. La recherche est fidèle, c'est la
+   description qui ment. C'est la matière du re-tagging incrémental
+   (`eval/DECISIONS_TAGGING.md`, 12/12), et le premier cas concret où un
+   humain peut corriger ce qu'il voit. **Commencer par MESURER combien de mots
+   écrits sont faux** — `mesure_mots_ecrits.py` sait déjà sortir les photos
+   qui portent un mot, il manque l'œil humain sur un échantillon.
+
+Reste de Mike : la vue d'un NON-admin prouvée à l'écran
+(`verifier_non_fuite.py`, deux comptes et leurs mots de passe), la copie hors
+site (§ D1), les e-mails d'invitation.
 
 ## 3. Les pièges (inchangés, sauf mention)
 
