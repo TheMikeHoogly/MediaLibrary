@@ -401,3 +401,8 @@ _sans_ext/
 # Il n'a rien à faire dans un dépôt, même privé (12/12).
 _jeton_banc.txt
 _jeton_banc.tmp
+
+# Sorties de mesure du detecteur d'incoherences : des RAPPORTS, pas du source.
+# Commitees une fois par distraction le 12/12 (3 000 lignes).
+_inc*.json
+_incoherences.json

@@ -10,131 +10,114 @@
 
 ## 0. Ce qui vient de se passer — 12/12 (Mike présent)
 
-**Mike cherche « chauve-souris » : rien.** Ce n'était pas le tagging. La photo
-des Seychelles `20250420_seychelles_bat-suspendu-dans-une-cage.jpg` porte
-« Une chauve-souris suspendue dans une cage » en description et `bat` +
-`chauve-souris` en mots-clés. **15 photos** portent le mot.
+Parti d'une plainte : « je cherche *chauve-souris* et je n'ai rien ». **Six
+livraisons**, toutes fusionnées dans `main`, chacune vue en réel.
 
-**Les cinq axes ne lisaient pas ce que la médiathèque ÉCRIT.** Nom, lieu,
-espèce, période — et tout le reste partait à SigLIP, qui compare aux PIXELS.
-Chiffré par `mesure_mots_ecrits.py` : **16 479 mots** distincts écrits par le
-tagueur, dont **15 869 (96,3 %)** hors de tout axe, sur **40 332 photos**.
+1. **`03f07ed` — le 6ᵉ axe, LES MOTS ÉCRITS.** Les cinq axes (nom, lieu,
+   espèce, période) ne lisaient RIEN de ce que la médiathèque écrit : tout
+   partait à SigLIP, qui compare aux PIXELS. Or le tagueur a écrit **16 479
+   mots**, dont **15 869 (96,3 %) hors de tout axe**, sur **40 332 photos**.
+   Les photos qui portent les mots passent maintenant en TÊTE (certitude), le
+   sens remplit la suite (ressemblance) — une UNION, pas un filtre. Mot
+   ENTIER, suite exacte. **0,05–0,2 ms** par requête, zéro GPU quand la tête
+   suffit. `PERFORMANCE.md` § 3.29.
+2. **`7c2a749` — le JETON DE BANC.** La porte rendait 401 à tout banc : je ne
+   pouvais plus VÉRIFIER ce que le serveur fait. GET seulement, 127.0.0.1
+   seulement, routes NOMMÉES, identité `banc` (jamais `None`, qui voit tout).
+3. **`ef7d2e1` — vu à l'écran.** « 1500 photo(s) — **15 portent
+   « chauve-souris »** » ; la photo des Seychelles sort au 10ᵉ rang.
+4. **`19738a2` — l'agent git DIT qu'il travaille.** `etat: "en cours"` dès la
+   prise de l'ordre ; son rapport final le remplace ; s'il meurt, l'attente
+   survit et c'est elle qui le dit.
+5. **`3de1dd0` — ce que l'écran a montré d'autre.** Les 15 « chauve-souris »
+   dépouillées : 1 vraie, 4 symboles justes, 1 porte-clés — et **9 fois le
+   même mur**, appelé chauve-souris 4 fois, oiseau 3 fois, chouette 2 fois.
+6. **`f10abdc` — l'AUTO-CORRECTEUR de tags.** Pas « il se trompe » mais
+   **« il n'est pas constant »** : une incohérence se calcule.
 
-**Livré (pas encore fusionné)** : le **6ᵉ axe, les MOTS ÉCRITS**.
-- tête CERTAINE (les photos qui portent les mots) puis le sens en remplissage —
-  une UNION, pas un filtre, pour que « chat endormi sur le canapé » marche
-  encore quand aucune photo ne porte les trois mots ;
-- MOT ENTIER et SUITE exacte : « château » n'est pas un chat, un homme chauve
-  à côté d'une souris n'est pas une chauve-souris ;
-- deux étages mesurés sur 44 430 entrées (`PERFORMANCE.md` § 3.29) : index
-  inversé pour réduire (61 Mo, 0,2 ms), texte pour trancher — la forme
-  « clé → jetons » (104 Mo, 21 ms) est **FAUSSE** sur les composés ;
-- l'index se tient à jour par un **ÉCHO** du magasin (`STORE._echo`, posé dans
-  `store_sqlite`) : 3,3 s pour le bâtir, donc on ne le rebâtit pas — et un
-  simple délai l'aurait rendu MENTEUR ;
-- quand la tête remplit la page, **aucun encodage** : pas de GPU du tout.
+**Trois règles successives, chacune RÉFUTÉE par la mesure le jour même** —
+c'est le vrai récit du 12/12 : calendrier (236 alertes, dont 47 « chat/chien »
+qui sont une maison à chat et à chien) → **pixels** (vecteurs SigLIP, cosinus
+≥ 0,90 : −147) → **ensembles disjoints** (une photo qui LISTE deux bêtes ne se
+contredit pas). Puis une quatrième correction parce que le banc ne retrouvait
+pas son propre cas fondateur : il datait par EXIF seul, or le mur de Sissi n'a
+pas d'EXIF — sa date vit dans son NOM.
 
-Touchés : `server.py`, `recherche.py`, `store_sqlite.py`, `comptes.py`,
-`ui/pages/gallery.html`, `.gitignore`, plus `mesure_mots_ecrits.py`,
-`test_mots_ecrits.py` et `test_jeton_banc.py` (neufs). Tests verts, y compris les 10 neufs sur l'écho et les pièges.
+## 1. L'état du fonds, mesuré
 
-**Et l'œil est revenu dans la foulée** : un **jeton de banc** (choix de
-Mike). Le serveur écrit `_jeton_banc.txt` à chaque démarrage (hors git) ; un
-banc l'envoie en `X-Jeton-Banc`. **GET seulement, 127.0.0.1 seulement, routes
-NOMMÉES, identité `banc`** — pas `None`, qui est le fil de fond et voit tout.
-Observé : `/api/search?q=chauve-souris` rend **15** photos, **100 %** de
-rappel sur quatre mots, depuis un banc. Verdict et barrières dans
-`docs/DECISIONS_OUTILLAGE.md`, règle dans `comptes.porte_du_banc`,
-onze bancs dans `test_jeton_banc.py`.
+| | |
+|---|---|
+| photos | 44 430 lues (44 438 entrées, 989 illisibles) |
+| vocabulaire écrit par le tagueur | **16 479 mots**, 96,3 % hors des axes nommés |
+| photos datées nommant une espèce | **4 285**, formant **1 878 scènes** |
+| **groupes du même sujet qui se contredisent** | **29** — 87 photos, dont **33 divergentes** |
+| tranchés par l'arbitre seul | **3** ; **26** rendus à l'humain |
 
-## 1. Par où commencer
+L'arbitre refuse neuf fois sur dix, et c'est voulu : il n'a le droit de
+conclure qu'avec DEUX raisons concordantes (majorité du groupe **et** second
+regard YOLO non contradictoire).
 
-1. **Vérifier l'état réel** : `.git/HEAD`, `.git/logs/HEAD`,
-   `.git/logs/refs/heads/main`, puis `_etat_git.json`.
-2. **Ce qui reste du 12/12** :
-   - **Chrome : rien n'était cassé, je pilotais le MAUVAIS navigateur.**
-     Six échecs, deux redémarrages, une page d'erreur même sur la racine — et
-     la cause était écrite dans l'amorce précédente : **deux navigateurs sont
-     enregistrés sur le compte, il faut choisir celui de `MSI-Mike`**.
-     `list_connected_browsers` d'abord, TOUJOURS ; `isLocal` ne suffit pas,
-     les deux le sont. Une fois le bon choisi, la page s'est affichée du
-     premier coup. *Un piège écrit mais pas appliqué coûte autant qu'un piège
-     inconnu.*
-     **Et la barrière « localhost » du jeton s'est prouvée toute seule** : le
-     même banc lancé sur `--hote 192.168.0.13` recevait la page de connexion,
-     sur `--hote 127.0.0.1` la vraie galerie.
-   - **L'agent git est MUET pendant qu'il travaille** (§ 2).
+## 2. LE SUJET DE LA PROCHAINE SESSION — câbler la CORRECTION
 
-## 2. LE SUJET DE LA PROCHAINE SESSION — la planche, puis le tagueur
+Le détecteur est livré ; **corriger** ne l'est pas, et ce n'est pas un oubli :
+l'index a un ÉCRIVAIN UNIQUE, un banc ne peut pas réécrire `kw_fr`. Trois
+pas, dans cet ordre :
 
-Les deux instruments cassés le 12/12 sont réparés : Chrome (c'était le
-mauvais navigateur) et l'agent git (il dit maintenant `etat: en cours` dès
-qu'il prend l'ordre). **Deux cibles, dans cet ordre :**
+1. **Une route qui applique une proposition** — réversible et journalisée, sur
+   le modèle de l'attribution des noms (`PERSON_QUEUE`, annulation 10 s). Elle
+   reçoit un groupe, l'espèce à garder, les clés à corriger.
+2. **Un écran qui montre le groupe** : ses photos côte à côte, les mots de
+   chacune, et le choix. Les 26 que l'arbitre refuse sont faits pour cet
+   écran-là. `photo-ui` avant d'y toucher.
+3. **Un second regard pour ce que YOLO ne connaît pas** (chouette,
+   chauve-souris, papillon…). C'est là que le re-tagging incrémental reprend
+   sa place — sur **33 photos**, pas sur 43 000.
 
-1. **La vraie pagination de la planche (§ C3 de `PERFORMANCE.md`)** — il reste
-   **~3,9 s SERVEUR** sur le fonds : `mode_index` ~1 s, `envoi` ~1 s (gzip
-   niveau 6 ≈ 0,5 s ; le niveau 1 rendrait ~270 ms contre +0,9 Mo — à juger
-   pour les comptes distants), puis `gabarit`, `marques`, `index`, `motifs`.
-   Plusieurs sessions : tri et filtres côté serveur, visionneuse, diaporama.
-2. **Le tagueur n'est pas CONSTANT, et c'est mesurable sans œil humain.**
-   Les 15 photos de `q=chauve-souris`, dépouillées : 1 vraie chauve-souris,
-   4 symboles justes, 1 porte-clés — et **9 fois le même mur** du 10 mai 2026,
-   appelé « chauve-souris » 4 fois, « oiseau » 3 fois, « chouette » 2 fois,
-   dont **3 photos qui portent deux de ces mots à la fois** (YOLO dit `bird`
-   sur deux). Le défaut n'est pas « il se trompe » mais « il se contredit sur
-   un même sujet » — et une incohérence se détecte par le calcul.
-   **Le banc à écrire** : grouper les photos par scène (même dossier, même
-   jour) et compter celles dont les mots d'animal divergent. Les photos à
-   re-décrire en premier sont celles-là. `eval/DECISIONS_TAGGING.md`, 12/12.
+**Ne pas élargir la liste des 22 familles d'espèces avant d'avoir corrigé
+celles-là.** Un plancher qu'on traite vaut mieux qu'un inventaire qu'on
+admire.
 
-Reste de Mike : la vue d'un NON-admin prouvée à l'écran
-(`verifier_non_fuite.py`, deux comptes et leurs mots de passe), la copie hors
-site (§ D1), les e-mails d'invitation.
+Ensuite, sans urgence : la vraie pagination de la planche (§ C3 de
+`PERFORMANCE.md`, ~3,9 s serveur sur le fonds), et les restes de Mike (vue
+d'un NON-admin prouvée à l'écran, copie hors site, e-mails d'invitation).
 
-## 3. Les pièges (inchangés, sauf mention)
+## 3. Les pièges
 
-- **L'agent de banc rend l'ordre à la FIN.** Écrire trois ordres à la suite
-  n'en fait tourner qu'un ; le canal revenu à `rien` ne veut pas dire « fini ».
-  Un ordre, puis attendre que `_etat_banc.json` porte CET ordre.
-- **Les bancs ne tournent pas tous dans la VM** : `test_exiftool_preserve`
-  (pas d'exiftool), `test_cache_vignettes` (86 s, index réel),
-  `test_galerie_enrichissement` (chemins Windows) sont rouges ici et VERTS
-  sous Windows. La VM sert à ÉCRIRE et à faire tourner les bancs PURS ; le
-  juge est l'agent.
-- **Git : jamais depuis la VM**, même en lecture apparente — un `git status`
-  y laisse un `.git/index.lock` vide. Lire `.git/HEAD` et `.git/logs/*` en
-  texte, rien d'autre. Préfixes : `feat|fix|chore|docs|test`.
-- **L'agent git met ~7 min quand `server.py` est touché** (il fait tourner
-  ~80 bancs). Ne pas le croire bloqué à 5 minutes.
-- **Le lint des docs est un CONTRÔLE de livraison** : une amorce qui date de
-  plus de deux mois fait refuser le commit. Réécrire ce fichier fait partie de
-  la livraison, pas de la politesse.
-- **`exiftool` et les chemins accentués** : passés en ligne de commande, ils
-  arrivent mutilés, sans erreur. **8,4 %** du fonds. Tout appel passe par
-  `exiftool_json` et son fichier d'arguments.
+- **Chrome : vérifie QUEL navigateur tu pilotes.** Plusieurs peuvent être
+  enregistrés sur le compte et `isLocal` est vrai pour tous. Lister d'abord,
+  choisir **`MSI-Mike`**. Six échecs et deux redémarrages de serveur payés
+  pour un piège déjà écrit — *un piège écrit mais pas appliqué coûte autant
+  qu'un piège inconnu.*
+- **La machine se met en VEILLE**, et elle emporte le travail de l'agent git
+  en cours **et** la passerelle `device_bash`. Si un ordre disparaît sans
+  rapport, c'est la première hypothèse.
+- **Le lint des docs BLOQUE la livraison** : une amorce qui date de plus de
+  deux mois fait refuser le commit. Réécrire ce fichier fait partie de la
+  livraison.
+- **L'agent de banc n'accepte que `[A-Za-z0-9_.:/=-]`** dans un argument. Un
+  `?`, un espace ou un accent passent par `b64:` + base64url du texte UTF-8.
+- **L'agent git met ~7 min quand `server.py` est touché** (~80 bancs). Il le
+  DIT maintenant (`etat: en cours`) : lire ça, pas deviner.
+- **Un banc qui interroge le serveur doit viser `127.0.0.1`**, pas l'adresse
+  LAN : le jeton de banc ne vaut que depuis la machine, et sur le LAN on
+  reçoit la page de connexion.
+- **Ne jamais mesurer sur `photos.db`** — `mesure_copie_base.py` d'abord, puis
+  `--base copie.db`. Les bancs IMPORTENT la prod, ils ne la recopient pas.
+- **Git : jamais depuis la VM**, même en lecture apparente. Lire `.git/HEAD`
+  et `.git/logs/*` en texte, rien d'autre.
+- **Les bancs ne tournent pas tous dans la VM** : `test_exiftool_preserve`,
+  `test_cache_vignettes`, `test_galerie_enrichissement` sont rouges ici et
+  VERTS sous Windows. Le juge est l'agent.
+- **Une sortie de mesure n'est pas du source** : `--json` écrit à la racine, et
+  un `_inc.json` de 3 000 lignes est parti dans un commit le 12/12. Les motifs
+  sont désormais dans `.gitignore`.
+- **Les copies de `.claude/skills/` datent de juillet** : ce sont les skills du
+  COMPTE qui font foi (`monolith-surgery`, `photo-ui`, `vision-eval`).
+- **`exiftool` et les chemins accentués** : mutilés en ligne de commande, sans
+  erreur. **8,4 %** du fonds. Tout appel passe par `exiftool_json`.
 - **Un banc qui découpe le source sur le TEXTE mesure ses VOISINS.** Découper
-  sur l'ARBRE, docstring retirée (c'est ce que font `test_mots_ecrits` et
-  `test_recherche_route`).
-- **La dernière bannière du journal** : `tail -n +$(awk '/===== DEMARRAGE/
-  {n=NR} END{print n}' fichier)`.
-- **Le recensement dure 1 h 09** et **chaque redémarrage le tue**.
-- **Deux balayages SMB simultanés** : l'énumération passe de 305 s à 2 100 s.
-- **La grille récursive vient de l'INDEX** : une photo déposée à l'instant
-  dans un SOUS-dossier n'y paraît qu'au prochain scan (~30 min).
-- **Le rangement par année ne s'applique JAMAIS tout seul** — bat 26, précédé
-  de `verifier_plan_annee.py`. Une collision n'est pas une permission
-  d'effacer.
-- **Un onglet Chrome en arrière-plan ne déclenche AUCUN
-  `IntersectionObserver`.** Une capture force le rendu.
-- **Ne JAMAIS écrire de fichier d'essai à la racine du dépôt** : `$HOME` de la
-  VM, hors `mnt/`.
-- **Windows : KB5124008 casse Plan9**, donc `device_bash`. La pause Windows
-  Update courait jusqu'au 17.10 — **cette date est passée : à revérifier**.
-  `Get-HotFix` MENT ; la vérité est `(Get-ItemProperty 'HKLM:\SOFTWARE\
-  Microsoft\Windows NT\CurrentVersion').UBR`.
-- **La machine se met en VEILLE** : une tâche longue de l'agent git peut
-  disparaître avec elle, et la passerelle `device_bash` tombe en même temps.
-  Vu le 12/12.
+  sur l'ARBRE, docstring retirée.
+- **Le recensement dure 1 h 09** et chaque redémarrage le tue.
 
 ## 4. Protocole (inchangé)
 
@@ -143,7 +126,5 @@ site (§ D1), les e-mails d'invitation.
 **vérifier dans `.git/logs/refs/heads/main`**.
 
 Et, après toute analyse : **la contre-vérifier** — la falsifier, pas la
-confirmer. Le 12/12 elle a servi deux fois : la forme « clé → jetons » de
-l'index, séduisante et rapide, RATE « chauve-souris » (le trait d'union coupe
-le mot) ; et « Chrome ne répond pas » aurait pu passer pour « le serveur est
-tombé » si `mesure_etat_serveur.py --hote 192.168.0.13` n'avait pas répondu.
+confirmer. Le 12/12 elle a servi quatre fois en une soirée, et les quatre fois
+elle avait raison contre moi.
