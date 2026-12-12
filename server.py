@@ -3148,6 +3148,19 @@ def tagger_worker():
                                if str(t).lower() not in exclus]
             kw_fr = _merge_named_tags(kw_fr, existing_kw)
             kw_fr = _merge_named_tags(kw_fr, attendus)
+            # Le VERDICT d'espèce posé par un humain (/coherence) survit au
+            # re-tagging comme les noms : il est RÉ-APPLIQUÉ à la sortie du
+            # modèle, jamais glissé dans le prompt (les noms dans le prompt :
+            # ignorés 84 % du temps, rejeté le 31/07). Revue du 13/12 : sans
+            # ces lignes, repasser le tagueur effaçait la correction dans
+            # l'index ET dans le fichier.
+            _ancienne = STORE.data.get(name)
+            verdict = (_ancienne.get('verdict_espece')
+                       if isinstance(_ancienne, dict) else None)
+            if verdict:
+                import coherence_tags
+                kw_fr, kw_en = coherence_tags.reappliquer(
+                    {'kw_fr': kw_fr, 'kw_en': kw_en, 'desc': desc}, verdict)
             merged = list(dict.fromkeys(kw_fr + kw_en))
             in_file = write_metadata(path, merged, desc)
             size, mtime = _stat_of(path)   # après écriture des métadonnées
@@ -3162,6 +3175,8 @@ def tagger_worker():
                      "in_file": in_file, "at": time.time(),
                      "size": size, "mtime": mtime,
                      "pipe": TAGGING_PIPELINE_VERSION}
+            if verdict:
+                entry["verdict_espece"] = verdict
             if meta_ok:
                 # « lu, absent » se mémorise (les backfills n'y reviendront
                 # pas) ; un échec transitoire laisse les clés absentes → les
@@ -5990,7 +6005,22 @@ _COHERENCE_LOCK = threading.Lock()
 _COHERENCE_MEMO = {'at': 0.0, 'res': None}
 COHERENCE_MEMO_S = 300
 COHERENCE_MAX_CLES = 200       # un groupe en compte une dizaine
-_CHAMPS_COHERENCE = ('kw_fr', 'kw_en', 'a_redecrire')
+_CHAMPS_COHERENCE = ('kw_fr', 'kw_en', 'verdict_espece')
+# Le VERDICT survit à la machine (revue du 13/12) : chaque geste est AUSSI
+# noté ici, une ligne par photo, en ajout seul. L'index le porte et la base
+# est sauvegardée ; ce carnet est le témoin qui permet de le reconstruire.
+VERDICTS_ESPECES = SCRIPT_DIR / "verdicts_especes.jsonl"
+COHERENCE_LAISSES = SCRIPT_DIR / "coherence_laisses.json"
+
+
+def _noter_verdicts(lignes):
+    try:
+        with VERDICTS_ESPECES.open('a', encoding='utf-8') as f:
+            for k, v in lignes:
+                f.write(json.dumps({'k': k, 'verdict': v, 'at': time.time()},
+                                   ensure_ascii=False) + "\n")
+    except OSError as ex:
+        print(f"  ! carnet des verdicts impossible : {ex}")
 
 
 def _jour_coherence(cle, entree):
@@ -6050,11 +6080,16 @@ def coherence_groupes(forcer=False):
                'calcul_s': round(time.perf_counter() - t0, 1)}
     else:
         par_cle = {k: e for k, _j, e in photos}
-        res = {'groupes': [], 'sans_pixels': sans_pixels, 'calcul_s': 0.0}
+        laisses = _laisses_lire()
+        res = {'groupes': [], 'sans_pixels': sans_pixels, 'calcul_s': 0.0,
+               'laisses': 0}
         for (dossier, jour), r in ct.incoherences(photos, yolo, vecteurs):
             membres = r['membres']
             gid = hashlib.sha1(('\x1f'.join([dossier, jour] + sorted(
                 c for c, _x in membres))).encode('utf-8')).hexdigest()[:12]
+            if gid in laisses:
+                res['laisses'] += 1
+                continue
             div = set(r['divergentes'])
             res['groupes'].append({
                 'id': gid, 'dossier': dossier, 'jour': jour,
@@ -6123,8 +6158,16 @@ def appliquer_coherence(cles, garder, dry=False, par=None, mot=None):
             avant = {ch: copy.deepcopy(e.get(ch)) for ch in _CHAMPS_COHERENCE}
             e['kw_fr'] = c['kw_fr']
             e['kw_en'] = c['kw_en']
-            e['a_redecrire'] = {'depuis': round(time.time(), 3),
-                                'pourquoi': 'coherence:' + quoi}
+            # Ce qui a été déclaré FAUX sur cette photo, en plus de ce qui
+            # l'est encore : un verdict qui en remplace un autre les cumule.
+            ancien = e.get('verdict_espece') or {}
+            retire = set(c['fautives']) | (
+                set(ancien.get('retire') or ()) if isinstance(ancien, dict)
+                else set())
+            e['verdict_espece'] = ct.verdict_de(garder, mot, retire, par,
+                                                time.time())
+            if 'a_redecrire' in e:
+                del e['a_redecrire']
             apres = {ch: copy.deepcopy(e.get(ch)) for ch in _CHAMPS_COHERENCE}
             journal.append(json.dumps(
                 {'k': k, 'avant': avant, 'apres': apres,
@@ -6136,6 +6179,7 @@ def appliquer_coherence(cles, garder, dry=False, par=None, mot=None):
                 _enqueue_person_write(k, t, 'add')
         STORE.flush()
         _COHERENCE_MEMO['res'] = None
+    _noter_verdicts([(k, e.get('verdict_espece')) for k, e, _c in a_faire])
     try:
         CORBEILLE_COHERENCE.mkdir(exist_ok=True)
         ts = time.strftime('%Y%m%d_%H%M%S')
@@ -6154,6 +6198,189 @@ def appliquer_coherence(cles, garder, dry=False, par=None, mot=None):
     return res
 
 
+def voisins_du_verdict(cles_ref, garder, mot=None, limite=60):
+    """Les AUTRES photos du même sujet que le verdict doit aussi corriger.
+
+    Revue du 13/12 : Mike a dit « c'est une chouette » sur le mur de Sissi,
+    et la correction n'a touché que les 3 photos qui se DISPUTAIENT — 8 autres
+    du même mur disaient « chauve-souris » sans se contredire, et le détecteur
+    ne les avait jamais montrées. Un verdict porte sur le SUJET.
+
+    Le même sujet, ici : le même JOUR que l'une des photos de référence (tous
+    dossiers confondus — les copies d'un même fichier vivent souvent dans
+    deux dossiers), et une image PROCHE (cosinus SigLIP ≥ le seuil du
+    détecteur) de l'une d'elles. Seules sortent celles que le verdict
+    corrigerait vraiment. La page les montre COCHÉES (choix de Mike) ; rien
+    n'est écrit sans son clic.
+
+    Mesuré le 13/12 : le seuil du détecteur (0,90, « rafale ») rejetait les 8
+    photos du mur (0,797 à 0,881). Deux seuils désormais, voir
+    `coherence_tags.SEUIL_VOISIN_COCHE` / `SEUIL_VOISIN_MONTRE`."""
+    import base64
+    import coherence_tags as ct
+    import numpy as np
+    garder = str(garder or '')
+    if garder and garder not in ct.FAMILLES:
+        return {'ok': False, 'error': f"espèce inconnue : {garder}"}
+    try:
+        mot = ct.mot_libre_valide(mot) if not garder else ''
+    except ValueError as ex:
+        return {'ok': False, 'error': str(ex)}
+    ref = [str(c) for c in (cles_ref or []) if c]
+    if not ref:
+        return {'ok': False, 'error': "aucune photo de référence."}
+
+    def jour(k):
+        e = STORE.data.get(k)
+        t = _jour_coherence(k, e) if isinstance(e, dict) else None
+        return time.strftime('%Y-%m-%d', time.localtime(t)) if t else None
+
+    pv = photo_vectors()
+
+    def vec(k):
+        b = pv.get_b64('photo', k)
+        if not b:
+            return None
+        v = np.frombuffer(base64.b64decode(b), dtype=np.float16).astype(
+            np.float32)
+        n = float(np.linalg.norm(v))
+        return v / n if n else None
+
+    jours = {j for j in (jour(k) for k in ref) if j}
+    V = [v for v in (vec(k) for k in ref) if v is not None]
+    if not jours or not V:
+        return {'ok': True, 'voisins': [], 'examinees': 0,
+                'pourquoi': "les photos de référence n'ont pas de date ou "
+                            "pas de vecteur : impossible de dire « même "
+                            "sujet » sans deviner."}
+    M = np.stack(V)
+    vus, examinees, out, ecartees = set(ref), 0, [], []
+    for k, e in list(STORE.data.items()):
+        if k in vus or not isinstance(e, dict) or e.get('failed'):
+            continue
+        if not ct.mots_despece(e):
+            continue
+        try:
+            if not ct.corriger_entree(e, garder, mot)['a_corriger']:
+                continue
+        except ValueError:
+            continue
+        if jour(k) not in jours:
+            continue
+        examinees += 1
+        v = vec(k)
+        if v is None:
+            continue
+        sim = float((M @ v).max())
+        if sim < ct.SEUIL_VOISIN_MONTRE:
+            ecartees.append({'key': k, 'sim': round(sim, 3)})
+            continue
+        out.append({'key': k, 'sim': round(sim, 3),
+                    'coche': sim >= ct.SEUIL_VOISIN_COCHE,
+                    'especes': sorted(ct.mots_despece(e)),
+                    'kw': [str(w) for w in (e.get('kw_fr') or [])][:14],
+                    'vignette': '/api/thumb?key=' + urllib.parse.quote(
+                        k, safe='')})
+    out.sort(key=lambda x: -x['sim'])
+    return {'ok': True, 'voisins': out[:limite], 'examinees': examinees,
+            'tronque': len(out) > limite,
+            'ecartees': sorted(ecartees, key=lambda x: -x['sim'])[:limite]}
+
+
+def _laisses_lire():
+    try:
+        d = json.loads(COHERENCE_LAISSES.read_text(encoding='utf-8'))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def laisser_groupe(gid, par=None, reprendre=False):
+    """« C'est juste » : ce groupe ne revient plus (revue du 13/12). Une maison
+    à chat et à chien, une peluche qu'on appelle « chat » exprès — le
+    détecteur ne peut pas le savoir, l'humain l'a dit une fois, ça suffit.
+    `reprendre=True` défait ce choix."""
+    gid = str(gid or '')
+    if not re.fullmatch(r'[0-9a-f]{12}', gid):
+        return {'ok': False, 'error': f"groupe inconnu : {gid!r}"}
+    with _COHERENCE_LOCK:
+        d = _laisses_lire()
+        if reprendre:
+            d.pop(gid, None)
+        else:
+            d[gid] = {'par': par, 'quand': round(time.time(), 3)}
+        try:
+            tmp = COHERENCE_LAISSES.with_name(COHERENCE_LAISSES.name + '.tmp')
+            tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1),
+                           encoding='utf-8')
+            os.replace(tmp, COHERENCE_LAISSES)
+        except OSError as ex:
+            return {'ok': False, 'error': f"choix non enregistré : {ex}"}
+        _COHERENCE_MEMO['res'] = None
+    return {'ok': True, 'id': gid, 'laisses': len(d)}
+
+
+def _reprendre_verdicts():
+    """Reprise UNE FOIS (13/12) des photos corrigées avant que le verdict
+    n'existe : elles portent `a_redecrire` et pas de verdict. Le verdict se
+    reconstruit depuis leur journal (ce qui était écrit AVANT, ce que l'humain
+    a choisi), et le journal est mis à jour pour qu'« Annuler » reste
+    possible. Idempotent : une photo qui a déjà son verdict n'est pas touchée."""
+    import coherence_tags as ct
+    try:
+        js = sorted(CORBEILLE_COHERENCE.glob('coherence_*.jsonl'))
+    except OSError:
+        return 0
+    repris, notes = 0, []
+    for jp in js:
+        try:
+            lignes = jp.read_text(encoding='utf-8').splitlines()
+            tete = json.loads(lignes[0])
+        except (OSError, ValueError, IndexError):
+            continue
+        quoi = str(tete.get('garder') or '')
+        garder = quoi if quoi in ct.FAMILLES else ''
+        mot = quoi[4:] if quoi.startswith('mot:') else ''
+        change, neuves = False, [lignes[0]]
+        for ligne in lignes[1:]:
+            try:
+                op = json.loads(ligne)
+            except ValueError:
+                neuves.append(ligne)
+                continue
+            e = STORE.data.get(op.get('k'))
+            if (isinstance(e, dict) and 'a_redecrire' in e
+                    and not e.get('verdict_espece')):
+                av = op.get('avant') or {}
+                nomme = ct.mots_despece({'kw_fr': av.get('kw_fr'),
+                                         'kw_en': av.get('kw_en')})
+                retire = (nomme if not garder else
+                          {x for x in nomme if not ct.compatibles(x, garder)})
+                e['verdict_espece'] = ct.verdict_de(
+                    garder, mot, retire, tete.get('par'), tete.get('at'))
+                del e['a_redecrire']
+                op['apres'] = {ch: copy.deepcopy(e.get(ch))
+                               for ch in _CHAMPS_COHERENCE}
+                av.pop('a_redecrire', None)
+                av.setdefault('verdict_espece', None)
+                op['avant'] = av
+                notes.append((op['k'], e['verdict_espece']))
+                repris += 1
+                change = True
+            neuves.append(json.dumps(op, ensure_ascii=False))
+        if change:
+            try:
+                jp.write_text("\n".join(neuves) + "\n", encoding='utf-8')
+            except OSError as ex:
+                print(f"  ! journal {jp.name} non mis a jour : {ex}")
+    if repris:
+        STORE.flush()
+        _noter_verdicts(notes)
+        print("  Coherence : %d correction(s) d avant le verdict reprise(s)"
+              % repris)
+    return repris
+
+
 def annuler_coherence(journal=None):
     """Défait la dernière correction de cohérence."""
     try:
@@ -6163,7 +6390,7 @@ def annuler_coherence(journal=None):
     jp = Path(journal) if journal else (js[-1] if js else None)
     if not jp or not jp.is_file():
         return {'ok': False, 'error': 'aucune correction à annuler.'}
-    remises, modifiees = 0, 0
+    remises, modifiees, notes = 0, 0, []
     with _COHERENCE_LOCK:
         for i, ligne in enumerate(jp.read_text(encoding='utf-8').splitlines()):
             if not ligne.strip():
@@ -6190,15 +6417,24 @@ def annuler_coherence(journal=None):
                 _enqueue_person_write(op['k'], t, 'del')
             for t in op.get('xmp_del') or []:
                 _enqueue_person_write(op['k'], t, 'add')
+            notes.append((op['k'], e.get('verdict_espece')))
             remises += 1
         STORE.flush()
         _COHERENCE_MEMO['res'] = None
+    _noter_verdicts(notes)
     try:
         jp.rename(jp.with_suffix('.jsonl.annule'))
     except OSError:
         pass
     return {'ok': True, 'photos_remises': remises,
             'photos_modifiees_depuis': modifiees}
+
+
+# Au chargement du module, comme le carnet des dépôts : les fonctions existent.
+try:
+    _reprendre_verdicts()
+except Exception as _ex:                                      # noqa: BLE001
+    print(f"  ! reprise des verdicts : {_ex}")
 
 
 def annuler_recalage(journal=None):
@@ -7213,10 +7449,20 @@ def _texte_ecrit(e):
     trouvables — un retrait doit venir d'un humain, jamais d'un refactoring."""
     if not isinstance(e, dict) or e.get('failed'):
         return None
-    return recherche.normaliser_mots(' | '.join(
+    texte = recherche.normaliser_mots(' | '.join(
         [str(x) for x in (e.get('kw_fr') or [])] +
         [str(x) for x in (e.get('kw_en') or [])] +
         [e.get('desc') or '']))
+    v = e.get('verdict_espece')
+    if v:
+        # Ce qu'un humain a déclaré FAUX sur cette photo n'est plus
+        # cherchable, même s'il reste écrit dans la description — qu'on ne
+        # réécrit pas (choix de Mike, 13/12). C'est ce retrait-là, venu d'un
+        # humain, que la règle ci-dessus réserve aux humains.
+        import coherence_tags
+        texte = coherence_tags.effacer_mots(texte,
+                                            coherence_tags.mots_retires(v))
+    return texte
 
 
 def _mots_retirer(inv, cle, texte):
@@ -17030,6 +17276,14 @@ class Handler(BaseHTTPRequestHandler):
                                       mot=d.get('mot'))
         elif path == '/api/coherence/annuler':
             res = annuler_coherence()
+        elif path == '/api/coherence/voisins':
+            d = self._read_json_body() or {}
+            res = voisins_du_verdict(d.get('cles') or [], d.get('garder'),
+                                     d.get('mot'))
+        elif path in ('/api/coherence/laisser', '/api/coherence/reprendre'):
+            d = self._read_json_body() or {}
+            res = laisser_groupe(d.get('id'), utilisateur_vu(),
+                                 reprendre=path.endswith('/reprendre'))
         else:
             self._send(404, b'Not found', 'text/plain')
             return

@@ -34,30 +34,27 @@ photo « chauve-souris + oiseau » devenait compatible avec les « chouette »).
 | tranchés par l'arbitre seul | **0** ; **19** rendus à l'humain |
 | confusion dominante | chat / chien, 9 groupes |
 
-## 2. LE SUJET DE LA PROCHAINE SESSION — finir les groupes, puis le second regard
+## 2. LE SUJET DE LA PROCHAINE SESSION — les corrections sont des décisions
 
-Le 13/12 au soir, **la correction est livrée et prouvée** :
+Fin du 13/12 (nuit), après une revue demandée par Mike, livré :
 
-- page **`/coherence`** (lien depuis les Réglages) ; routes
-  `GET /api/coherence`, `POST /api/coherence/appliquer|annuler` (admin) ;
-- `coherence_tags.corriger_entree` (règle PURE, 37 tests) : mot fautif
-  remplacé dans `kw_fr` et `kw_en`, description intacte, noms humains sacrés,
-  photo marquée `a_redecrire` ; **« aucun de ces animaux »** + mot libre ;
-- **preuve** : 6 corrections de Mike (7 photos, dont le mur de Sissi),
-  XMP relus sur le NAS par `verifier_xmp_coherence.py` → 7/7 ; contre-épreuve
-  `--inverse` → 7/7 écarts. Journal : `_corbeille_coherence/`.
+- **A — le verdict survit** : `verdict_espece` dans la fiche, ré-appliqué par
+  le tagueur après Ollama (`coherence_tags.reappliquer`), carnet
+  `verdicts_especes.jsonl`. Les 7 corrections d'avant reprises au démarrage.
+- **B — la recherche ignore les mots retirés**, description comprise (`_texte_ecrit`).
+  Vu : la chambre poisson → oiseau ne sort plus sur « poisson » (63ᵉ avant).
+- **C — le même sujet** : `POST /api/coherence/voisins` ; même jour, tous
+  dossiers, cosinus ≥ 0,60 montré, ≥ 0,78 coché. Vu : les 8 photos du mur.
+- **D — « C'est juste »** : `coherence_laisses.json`, réversible.
+- `a_redecrire` abandonné (re-taguer redit la même erreur).
 
-À faire, dans l'ordre :
+**Pas encore vu en réel** : un clic de Mike sur « Corriger aussi » (même
+route que *Corriger*, prouvée 7/7) ; *Annuler* ; « C'est juste ».
+Après ses clics : `verifier_xmp_coherence.py` (et `--inverse`).
 
-1. **Voir *Annuler* en réel** (pas encore fait), puis relancer
-   `verifier_xmp_coherence.py` : la correction annulée doit être jugée
-   conforme à l'inverse.
-2. Mike finit les ~13 groupes restants.
-3. (c) le **re-tagging** des photos marquées `a_redecrire` (leur description
-   dit encore l'ancien mot) — sur une poignée de photos, pas 43 000.
-4. YOLO s'est trompé sur les peluches (`cat`) et les éphémères (`bird`) : le
-   second regard ne juge pas. Ne pas élargir les 22 familles avant d'avoir
-   fini celles-là.
+Ensuite : mesurer le seuil 0,78 sur d'autres sujets (Schlounki : une photo
+cochée à 0,80 discutable) ; un détecteur qui se méfie d'un animal
+« peluche / masque / peinture / silhouette / dessin ».
 
 ## 3. Les pièges
 

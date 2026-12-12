@@ -118,6 +118,12 @@
   peluche, un insecte&hellip;), choisis <b>aucun de ces animaux</b> dans la liste
   et &eacute;cris ce que c&rsquo;est : ce mot remplace les leurs. Laiss&eacute;
   vide, les mots-cl&eacute;s qui les nommaient partent.</p>
+  <p class="aide">Ton verdict <b>survit</b> : si le tagueur repasse sur la photo,
+  il est r&eacute;-appliqu&eacute;, et le mot faux n&rsquo;est plus cherchable,
+  m&ecirc;me dans la description. Apr&egrave;s <b>Corriger</b>, la page te montre
+  les autres photos du <b>m&ecirc;me sujet</b> qui portent encore le mot faux,
+  d&eacute;j&agrave; coch&eacute;es. <b>C&rsquo;est juste</b> retire un groupe qui
+  n&rsquo;est pas une erreur : il ne reviendra plus.</p>
   <p class="aide">Au clavier : <kbd>Tab</kbd> pour aller de photo en photo,
   <kbd>Espace</kbd> pour cocher ou d&eacute;cocher.</p>
 </section>
@@ -189,6 +195,7 @@ function rendreGroupe(g){
     '<input type="text" id="mot-' + esc(g.id) + '" data-mot maxlength="40" ' +
     'placeholder="ce que c’est (facultatif)" hidden>' +
     '<span class="sp"></span>' +
+    '<button type="button" class="btn" data-laisser>C’est juste</button>' +
     '<button type="button" class="btn btn--confirmer" data-corriger>Corriger</button>' +
     '</div><p class="msg" data-msg aria-live="polite"></p></article>';
   return h;
@@ -257,10 +264,32 @@ function charger(forcer){
 }
 
 var toast = document.getElementById('toast');
-function montrerToast(t){
+// Le bandeau défait le DERNIER geste, quel qu'il soit : une correction, ou un
+// « c'est juste ». Chaque geste lui confie sa propre façon d'être défait.
+var DEFAIRE = null;
+function montrerToast(t, defaire){
   document.getElementById('toast-texte').textContent = t;
-  document.getElementById('toast-annuler').hidden = false;
+  DEFAIRE = defaire || null;
+  document.getElementById('toast-annuler').hidden = !DEFAIRE;
   toast.hidden = false;
+}
+function majCompte(){
+  var n = document.querySelectorAll('.groupe:not([data-suite])').length;
+  document.getElementById('compte').textContent = n + (n > 1 ? ' groupes' : ' groupe');
+}
+function poster(url, corps){
+  return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                     body: JSON.stringify(corps || {})})
+    .then(function(r){ return r.json().then(function(d){
+      if (!r.ok || !d.ok) throw new Error(d.error || 'refus du serveur');
+      return d; }); });
+}
+function defaireCorrection(){
+  return poster('/api/coherence/annuler').then(function(d){
+    return 'Annulé : ' + d.photos_remises + ' photo(s) remise(s)' +
+      (d.photos_modifiees_depuis ? ', ' + d.photos_modifiees_depuis +
+       ' laissée(s) telle(s) quelle(s) (modifiées depuis)' : '') + '.';
+  });
 }
 
 // controle: natif -- delegation : chaque cible reelle (.photo, .chip,
@@ -274,9 +303,12 @@ document.getElementById('liste').addEventListener('click', function(ev){
     var on = ph.getAttribute('aria-pressed') !== 'true';
     ph.setAttribute('aria-pressed', on ? 'true' : 'false');
     ph.querySelector('.etat').textContent = on ? 'À corriger' : 'Laisser';
-    majBouton(art);
+    if (art.dataset.suite) majSuite(art); else majBouton(art);
     return;
   }
+  if (ev.target.closest('[data-etendre]')) { etendre(art); return; }
+  if (ev.target.closest('[data-stop]')) { art.remove(); majCompte(); return; }
+  if (ev.target.closest('[data-laisser]')) { laisser(art); return; }
   var chip = ev.target.closest('.chip');
   if (chip){
     Array.prototype.forEach.call(art.querySelectorAll('.chip'), function(c){
@@ -336,15 +368,128 @@ function corriger(art){
         majBouton(art);
         return;
       }
-      montrerToast(t);
-      art.remove();
-      var n = document.querySelectorAll('.groupe').length;
-      document.getElementById('compte').textContent = n + (n > 1 ? ' groupes' : ' groupe');
+      montrerToast(t, defaireCorrection);
+      proposerVoisins(art, g, aucun ? '' : esp, aucun ? mot : '');
     })
     .catch(function(e){
       msg.className = 'msg erreur';
       msg.textContent = 'Correction refusée : ' + e.message + '. Rien n’a été écrit.';
       majBouton(art);
+    });
+}
+
+// LE MÊME SUJET (revue du 13/12). Un verdict porte sur le sujet, pas sur le
+// groupe qui se disputait : après « Corriger », le serveur cherche les autres
+// photos du même jour, proches à l'image, qui portent encore le mot faux —
+// copies dans d'autres dossiers comprises. Elles arrivent COCHÉES (choix de
+// Mike) ; rien ne s'écrit sans le clic de confirmation.
+function proposerVoisins(art, g, garder, mot){
+  var msg = art.querySelector('[data-msg]');
+  msg.className = 'msg';
+  msg.textContent = 'Corrigé. Recherche des autres photos du même sujet…';
+  poster('/api/coherence/voisins', {cles: g.photos.map(function(p){ return p.key; }),
+                                    garder: garder, mot: mot})
+    .then(function(d){
+      if (!d.voisins.length){ art.remove(); majCompte(); return; }
+      rendreSuite(art, g, garder, mot, d.voisins);
+    })
+    .catch(function(e){
+      msg.className = 'msg erreur';
+      msg.textContent = 'Corrigé, mais les autres photos du même sujet n’ont pas pu ' +
+        'être cherchées : ' + e.message + '.';
+    });
+}
+
+function cibleTexte(garder, mot){
+  return garder ? ' en « ' + nomEsp(garder) + ' »'
+       : (mot ? ' en « ' + mot + ' »' : ' : retirer l’animal nommé');
+}
+
+function rendreSuite(art, g, garder, mot, voisins){
+  art.dataset.suite = '1';
+  art.__suite = {garder: garder, mot: mot, voisins: voisins};
+  var h = '<header><span class="jour">' + esc(g.jour) + '</span>' +
+    '<span class="dossier">Même sujet</span></header>' +
+    '<p class="raisons">Ton verdict vaut pour le sujet. ' + voisins.length +
+    ' autre' + (voisins.length > 1 ? 's photos' : ' photo') +
+    ' du même jour, proche' + (voisins.length > 1 ? 's' : '') +
+    ' à l’image, ' + (voisins.length > 1 ? 'portent' : 'porte') +
+    ' encore un mot que tu viens de déclarer faux. Les plus proches sont ' +
+    'cochées ; les autres sont « à regarder ». Décoche ce qui ne montre pas ' +
+    'le même sujet.</p><div class="photos">';
+  voisins.forEach(function(p, i){
+    var nom = p.key.split(/[\\/]/).pop();
+    h += '<button type="button" class="photo" data-i="' + i + '" aria-pressed="' +
+      (p.coche ? 'true' : 'false') + '">' +
+      '<img data-src="' + esc(p.vignette) + '" alt="' + esc(nom) + '">' +
+      '<span class="etat">' + (p.coche ? 'À corriger' : 'Laisser — à regarder') + '</span>' +
+      '<span class="esp">' + p.especes.map(nomEsp).map(esc).join(', ') +
+      ' <span class="yolo">sim ' + esc(p.sim.toFixed(2)) + '</span></span>' +
+      '<span class="kw">' + esc(p.kw.join(', ')) + '</span></button>';
+  });
+  h += '</div><div class="choix"><span class="sp"></span>' +
+    '<button type="button" class="btn" data-stop>Non, s’arrêter là</button>' +
+    '<button type="button" class="btn btn--confirmer" data-etendre></button></div>' +
+    '<p class="msg" data-msg aria-live="polite"></p>';
+  art.innerHTML = h;
+  majSuite(art);
+  majCompte();
+  if (window.Vignettes) window.Vignettes.brancher(art);
+  art.querySelector('[data-etendre]').focus();
+}
+
+function majSuite(art){
+  var n = art.querySelectorAll('.photo[aria-pressed="true"]').length;
+  var s = art.__suite;
+  var b = art.querySelector('[data-etendre]');
+  b.textContent = n ? 'Corriger aussi ' + (n > 1 ? 'ces ' + n + ' photos' : 'cette photo') +
+    cibleTexte(s.garder, s.mot) : 'Rien de coché';
+  b.disabled = !n;
+}
+
+function etendre(art){
+  var s = art.__suite;
+  var cles = [];
+  Array.prototype.forEach.call(art.querySelectorAll('.photo[aria-pressed="true"]'), function(b){
+    cles.push(s.voisins[+b.dataset.i].key);
+  });
+  var msg = art.querySelector('[data-msg]');
+  art.querySelector('[data-etendre]').disabled = true;
+  msg.className = 'msg';
+  msg.textContent = 'Correction en cours…';
+  poster('/api/coherence/appliquer', {cles: cles, garder: s.garder, mot: s.mot})
+    .then(function(d){
+      montrerToast(d.corrigees + ' autre' + (d.corrigees > 1 ? 's photos corrigées' : ' photo corrigée') +
+        cibleTexte(s.garder, s.mot) + '.', defaireCorrection);
+      art.remove();
+      majCompte();
+    })
+    .catch(function(e){
+      msg.className = 'msg erreur';
+      msg.textContent = 'Correction refusée : ' + e.message + '. Rien n’a été écrit.';
+      majSuite(art);
+    });
+}
+
+// « C'EST JUSTE » (revue du 13/12) : une maison à chat et à chien, une
+// peluche appelée « chat » exprès. Le groupe ne revient plus ; le bandeau
+// permet de revenir sur ce choix.
+function laisser(art){
+  var id = art.dataset.id;
+  poster('/api/coherence/laisser', {id: id})
+    .then(function(){
+      art.remove();
+      majCompte();
+      montrerToast('Groupe laissé tel quel : il ne reviendra plus.', function(){
+        return poster('/api/coherence/reprendre', {id: id}).then(function(){
+          return 'Le groupe est revenu dans la liste.';
+        });
+      });
+    })
+    .catch(function(e){
+      var msg = art.querySelector('[data-msg]');
+      msg.className = 'msg erreur';
+      msg.textContent = 'Choix non enregistré : ' + e.message + '.';
     });
 }
 
@@ -356,14 +501,12 @@ document.getElementById('liste').addEventListener('input', function(ev){
 document.getElementById('toast-annuler').addEventListener('click', function(){
   var b = this;
   b.disabled = true;
-  fetch('/api/coherence/annuler', {method: 'POST'})
-    .then(function(r){ return r.json(); })
-    .then(function(d){
-      if (!d.ok) throw new Error(d.error || 'refus du serveur');
-      document.getElementById('toast-texte').textContent =
-        'Annulé : ' + d.photos_remises + ' photo(s) remise(s)' +
-        (d.photos_modifiees_depuis ? ', ' + d.photos_modifiees_depuis +
-         ' laissée(s) telle(s) quelle(s) (modifiées depuis)' : '') + '.';
+  if (!DEFAIRE) return;
+  var f = DEFAIRE;
+  DEFAIRE = null;
+  f()
+    .then(function(texte){
+      document.getElementById('toast-texte').textContent = texte;
       b.hidden = true;
       return charger(true);
     })

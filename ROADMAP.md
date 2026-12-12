@@ -59,8 +59,17 @@ Réglages) : les groupes calculés en direct, la bête à choisir, les photos à
 cocher, *Corriger* puis *Annuler* dans le bandeau. Routes
 `GET /api/coherence`, `POST /api/coherence/appliquer|annuler` (admin). Vue
 en réel : 19 groupes, vignettes, pré-cochage des divergentes. **Pas encore
-vu : *Annuler* en réel.** Reste (c) : le second regard pour ce que YOLO ne connaît pas, et
-le re-tagging des photos marquées `a_redecrire`.
+vu : *Annuler* en réel.**
+
+**13/12, après revue — les corrections sont des DÉCISIONS** : le verdict
+survit au re-tagging (ré-appliqué par le tagueur), la recherche ignore les
+mots retirés même dans la description (vu), un verdict s'étend au même sujet
+(photos cochées ≥ 0,78, mesuré sur le mur), « C'est juste » se retient.
+`a_redecrire` abandonné : re-taguer ne corrige rien, le même modèle redit la
+même erreur. Reste : Mike finit les groupes ; mesurer le seuil 0,78 sur
+d'autres sujets ; le détecteur pourrait se méfier d'un animal accompagné de
+« peluche », « masque », « peinture », « silhouette » (4 des 6 premières
+corrections portaient sur une REPRÉSENTATION).
 
 ## Le 6ᵉ axe — LES MOTS ÉCRITS (12/12, demande de Mike)
 

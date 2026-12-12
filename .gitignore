@@ -406,3 +406,10 @@ _jeton_banc.tmp
 # Commitees une fois par distraction le 12/12 (3 000 lignes).
 _inc*.json
 _incoherences.json
+
+# Coherence des tags (13/12) : les DONNEES de Mike, pas du source. Le journal
+# des gestes (avant/apres, pour Annuler), les verdicts durables par photo, et
+# les groupes declares justes.
+_corbeille_coherence/
+verdicts_especes.jsonl
+coherence_laisses.json

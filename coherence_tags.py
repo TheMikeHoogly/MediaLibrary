@@ -56,7 +56,8 @@ __all__ = ['FAMILLES', 'GENRES', 'ESPECE_PAR_MOT', 'LABEL_YOLO',
            'mots_despece', 'scene_de', 'grouper_en_scenes', 'arbitrer',
            'incoherences', 'sous_scenes', 'SEUIL_MEME_SUJET',
            'EN_PAR_FAMILLE', 'mot_affiche', 'corriger_entree',
-           'mot_libre_valide']
+           'mot_libre_valide', 'verdict_de', 'reappliquer', 'mots_retires',
+           'effacer_mots', 'SEUIL_VOISIN_COCHE', 'SEUIL_VOISIN_MONTRE']
 
 # Les ESPÈCES que le tagueur nomme, et leurs variantes — une famille = une
 # bête. Deux mots d'une même famille ne se contredisent jamais ; deux mots de
@@ -524,3 +525,78 @@ def corriger_entree(entree, garder, mot=None):
             'xmp_del': [v for n, v in avant.items() if n not in apres],
             'xmp_add': [v for n, v in apres.items() if n not in avant],
             'fautives': fautives}
+
+
+# ─── LE VERDICT — une décision humaine qui survit à la machine (13/12) ─────
+#
+# Revue du 13/12 : une correction n'était qu'une RÉÉCRITURE des mots-clés. Le
+# tagueur, s'il repasse, reconstruit la fiche de zéro (seuls `personne:` et
+# `animal:` sont repris) — il aurait effacé la correction, dans l'index ET
+# dans le fichier, et le même modèle aurait réécrit « chauve-souris ». Une
+# décision humaine doit survivre comme les noms : elle devient donc un FAIT
+# de la photo, `verdict_espece`, que le tagueur RÉ-APPLIQUE après chaque
+# passage, et que la recherche lit pour ignorer les mots retirés — y compris
+# dans la description, qu'on ne réécrit pas.
+
+def verdict_de(garder, mot, retire, par=None, quand=None):
+    """Le verdict tel qu'il est rangé dans la fiche. `retire` : les familles
+    que l'humain a déclarées fausses sur cette photo."""
+    return {'garder': garder or '', 'mot': mot or '',
+            'retire': sorted(set(retire or ())), 'par': par,
+            'quand': round(quand, 3) if quand else None}
+
+
+def reappliquer(entree, verdict):
+    """`(kw_fr, kw_en)` après ré-application du verdict à une fiche — celle
+    qu'un re-tagging vient de produire. Rien à corriger : les listes telles
+    quelles. Un verdict illisible ne bloque jamais le tagueur."""
+    kw_fr = list((entree or {}).get('kw_fr') or [])
+    kw_en = list((entree or {}).get('kw_en') or [])
+    if not isinstance(verdict, dict):
+        return kw_fr, kw_en
+    try:
+        c = corriger_entree(entree, verdict.get('garder') or '',
+                            verdict.get('mot') or '')
+    except ValueError:
+        return kw_fr, kw_en
+    if not c['a_corriger']:
+        return kw_fr, kw_en
+    return c['kw_fr'], c['kw_en']
+
+
+def mots_retires(verdict):
+    """Les mots NORMALISÉS (minuscules, sans accent) que la recherche doit
+    ignorer sur une photo : toutes les variantes, françaises et anglaises,
+    des familles que le verdict retire."""
+    if not isinstance(verdict, dict):
+        return set()
+    out = set()
+    for f in verdict.get('retire') or ():
+        out |= set(FAMILLES.get(f, ()))
+        out |= set(EN_PAR_FAMILLE.get(f, ()))
+    return out
+
+
+def effacer_mots(texte, mots):
+    """Retire de `texte` (déjà normalisé) chaque mot ENTIER de `mots` — les
+    composés comme « chauve-souris » compris. Le reste du texte ne bouge
+    pas : seul le mot retiré par l'humain devient introuvable."""
+    if not texte or not mots:
+        return texte
+    for m in sorted(mots, key=len, reverse=True):
+        texte = re.sub(r'(?<![a-z0-9-])' + re.escape(m) + r'(?![a-z0-9-])',
+                       ' ', texte)
+    return texte
+
+
+# LE MÊME SUJET n'est pas LA MÊME IMAGE (mesuré le 13/12). Les 8 autres
+# photos du mur de Sissi, même jour, même mur, ont un cosinus de 0,797 à
+# 0,881 avec la photo corrigée : trois femmes devant le mur d'un côté, une
+# seule de l'autre. `SEUIL_MEME_SUJET` (0,90) dit « rafale » ; pour étendre
+# un verdict il les rejetait toutes. Comme l'humain VOIT avant de valider :
+#   ≥ COCHE  — proposée cochée (calé sous le minimum du mur ; PROVISOIRE,
+#              un seul sujet mesuré) ;
+#   ≥ MONTRE — montrée décochée, « à regarder » (la lampe : 0,614) ;
+#   en dessous — pas montrée.
+SEUIL_VOISIN_COCHE = 0.78
+SEUIL_VOISIN_MONTRE = 0.60

@@ -283,6 +283,55 @@ class AucunDeCesAnimaux(unittest.TestCase):
                          'p\u00e2te-\u00e0-sel')
 
 
+class LeVerdictSurvit(unittest.TestCase):
+    """Revue du 13/12 : une correction que le re-tagging efface n'est pas une
+    decision, c'est un brouillon. Le verdict se RE-APPLIQUE."""
+
+    V = ct.verdict_de('chouette', '', ['chauve-souris'], 'Mike', 1.0)
+
+    def test_le_tagueur_repasse_et_le_verdict_gagne(self):
+        sortie = photo(['mur', 'chauve-souris'], kw_en=['bat', 'wall'])
+        kw_fr, kw_en = ct.reappliquer(sortie, self.V)
+        self.assertEqual(kw_fr, ['mur', 'chouette'])
+        self.assertEqual(kw_en, ['owl', 'wall'])
+
+    def test_une_sortie_deja_juste_ne_bouge_pas(self):
+        kw_fr, _ = ct.reappliquer(photo(['mur', 'hibou']), self.V)
+        self.assertEqual(kw_fr, ['mur', 'hibou'])
+
+    def test_aucun_animal_et_mot_libre(self):
+        v = ct.verdict_de('', 'ours en peluche', ['chat'])
+        kw_fr, _ = ct.reappliquer(photo(['petit chat blanc']), v)
+        self.assertEqual(kw_fr, ['petit ours en peluche blanc',
+                                 'ours en peluche'])
+
+    def test_un_verdict_illisible_ne_bloque_pas_le_tagueur(self):
+        e = photo(['chat'])
+        self.assertEqual(ct.reappliquer(e, None), (['chat'], []))
+        self.assertEqual(ct.reappliquer(e, {'garder': 'licorne'}),
+                         (['chat'], []))
+
+
+class LaRechercheOublieLeMotRetire(unittest.TestCase):
+
+    def test_les_variantes_fr_et_en(self):
+        m = ct.mots_retires(ct.verdict_de('chouette', '', ['chauve-souris']))
+        self.assertEqual(m, {'chauve-souris', 'chauves-souris', 'bat', 'bats'})
+
+    def test_la_description_ne_fait_plus_sortir_la_photo(self):
+        txt = 'mur | une chauve-souris perchee sur du bois | bat'
+        m = ct.mots_retires(ct.verdict_de('chouette', '', ['chauve-souris']))
+        out = ct.effacer_mots(txt, m)
+        self.assertNotIn('chauve-souris', out)
+        self.assertNotRegex(out, r'\bbat\b')
+        self.assertIn('perchee sur du bois', out, "le reste ne bouge pas")
+
+    def test_un_mot_qui_CONTIENT_le_mot_retire_reste(self):
+        m = ct.mots_retires(ct.verdict_de('chien', '', ['chat']))
+        self.assertEqual(ct.effacer_mots('chateau | chat-huant', m),
+                         'chateau | chat-huant')
+
+
 class LeCasDuMurDeSissi(unittest.TestCase):
     """Le cas reel du 12/12, reconstitue : un mur photographie neuf fois,
     appele chauve-souris 4 fois, oiseau 3 fois, chouette 2 fois."""

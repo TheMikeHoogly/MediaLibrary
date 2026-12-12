@@ -80,7 +80,10 @@ class LaCorrection(unittest.TestCase):
 
     def test_la_description_n_est_jamais_reecrite(self):
         _n, corps = fonction('appliquer_coherence')
-        self.assertEqual(cles_ecrites(corps), {'kw_fr', 'kw_en', 'a_redecrire'})
+        ecrites = cles_ecrites(corps)
+        self.assertNotIn('desc', ecrites)
+        self.assertEqual(ecrites - {'a_redecrire'},
+                         {'kw_fr', 'kw_en', 'verdict_espece'})
 
     def test_le_fichier_suit_l_index(self):
         _n, corps = fonction('appliquer_coherence')
@@ -93,6 +96,71 @@ class LaCorrection(unittest.TestCase):
         _n, corps = fonction('annuler_coherence')
         self.assertIn('_enqueue_person_write', appels(corps))
         self.assertNotIn('desc', cles_ecrites(corps))
+
+
+class LeVerdictSurvit(unittest.TestCase):
+    """Revue du 13/12 : une correction que le re-tagging efface n'est pas
+    une decision. Le tagueur RE-APPLIQUE le verdict et le garde ; la
+    recherche ignore les mots retires."""
+
+    def fonction_qui_contient(self, morceau):
+        """La fonction qui appelle `parse_tags` ET `morceau` -- trouvee par
+        l'ARBRE (les appels), pas par le texte."""
+        for n in ast.walk(ARBRE):
+            if isinstance(n, ast.FunctionDef):
+                a = appels(n.body)
+                if 'parse_tags' in a and morceau in a:
+                    return n
+        raise AssertionError("le tagueur n'appelle pas " + morceau)
+
+    def test_le_tagueur_reapplique_avant_d_ecrire_le_fichier(self):
+        f = self.fonction_qui_contient('reappliquer')
+        lignes = {}
+        for n in ast.walk(f):
+            if isinstance(n, ast.Call):
+                nom = (n.func.attr if isinstance(n.func, ast.Attribute)
+                       else getattr(n.func, 'id', ''))
+                lignes.setdefault(nom, n.lineno)
+        self.assertIn('reappliquer', lignes)
+        self.assertLess(lignes['reappliquer'], lignes['write_metadata'],
+                        "le fichier doit recevoir la sortie CORRIGEE")
+
+    def test_le_tagueur_garde_le_verdict_dans_la_fiche(self):
+        f = self.fonction_qui_contient('reappliquer')
+        src = ast.get_source_segment(SRC, f)
+        self.assertIn('entry["verdict_espece"] = verdict', src)
+
+    def test_la_recherche_efface_les_mots_retires(self):
+        _n, corps = fonction('_texte_ecrit')
+        a = appels(corps)
+        self.assertIn('effacer_mots', a)
+        self.assertIn('mots_retires', a)
+
+
+class LeSujetEtLeJuste(unittest.TestCase):
+
+    def test_les_routes_du_sujet_et_du_juste(self):
+        _n, corps = fonction('_do_coherence_post')
+        a = appels(corps)
+        self.assertIn('voisins_du_verdict', a)
+        self.assertIn('laisser_groupe', a)
+
+    def test_les_voisins_n_ecrivent_rien(self):
+        _n, corps = fonction('voisins_du_verdict')
+        a = appels(corps)
+        for interdit in ('_enqueue_person_write', 'flush', 'save'):
+            self.assertNotIn(interdit, a, "proposer n'est pas corriger")
+        # `STORE.set(...)` ecrit ; `set(...)` fabrique un ensemble. Seule la
+        # premiere forme est interdite -- le banc les confondait (13/12).
+        ecrit = [n for st in corps for n in ast.walk(st)
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                 and n.func.attr == 'set']
+        self.assertEqual(ecrit, [], "proposer n'est pas corriger")
+        self.assertEqual(cles_ecrites(corps), set())
+
+    def test_les_groupes_laisses_sont_filtres(self):
+        _n, corps = fonction('coherence_groupes')
+        self.assertIn('_laisses_lire', appels(corps))
 
 
 if __name__ == '__main__':
