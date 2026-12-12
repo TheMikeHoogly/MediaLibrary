@@ -76,15 +76,16 @@ qu'il prend l'ordre). **Deux cibles, dans cet ordre :**
    niveau 6 ≈ 0,5 s ; le niveau 1 rendrait ~270 ms contre +0,9 Mo — à juger
    pour les comptes distants), puis `gabarit`, `marques`, `index`, `motifs`.
    Plusieurs sessions : tri et filtres côté serveur, visionneuse, diaporama.
-2. **Le tagueur se trompe, et on peut enfin le VOIR.** Le 6ᵉ axe a rendu
-   visibles ses erreurs : `q=chauve-souris` sort neuf photos d'un mur
-   décoratif qui montre une **chouette** — le tagueur écrit « chauve-souris »
-   sur l'une et « chouette » sur sa voisine. La recherche est fidèle, c'est la
-   description qui ment. C'est la matière du re-tagging incrémental
-   (`eval/DECISIONS_TAGGING.md`, 12/12), et le premier cas concret où un
-   humain peut corriger ce qu'il voit. **Commencer par MESURER combien de mots
-   écrits sont faux** — `mesure_mots_ecrits.py` sait déjà sortir les photos
-   qui portent un mot, il manque l'œil humain sur un échantillon.
+2. **Le tagueur n'est pas CONSTANT, et c'est mesurable sans œil humain.**
+   Les 15 photos de `q=chauve-souris`, dépouillées : 1 vraie chauve-souris,
+   4 symboles justes, 1 porte-clés — et **9 fois le même mur** du 10 mai 2026,
+   appelé « chauve-souris » 4 fois, « oiseau » 3 fois, « chouette » 2 fois,
+   dont **3 photos qui portent deux de ces mots à la fois** (YOLO dit `bird`
+   sur deux). Le défaut n'est pas « il se trompe » mais « il se contredit sur
+   un même sujet » — et une incohérence se détecte par le calcul.
+   **Le banc à écrire** : grouper les photos par scène (même dossier, même
+   jour) et compter celles dont les mots d'animal divergent. Les photos à
+   re-décrire en premier sont celles-là. `eval/DECISIONS_TAGGING.md`, 12/12.
 
 Reste de Mike : la vue d'un NON-admin prouvée à l'écran
 (`verifier_non_fuite.py`, deux comptes et leurs mots de passe), la copie hors
