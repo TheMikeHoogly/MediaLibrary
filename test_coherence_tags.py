@@ -112,6 +112,38 @@ class LArbitre(unittest.TestCase):
         self.assertIsNotNone(ct.arbitrer(
             self.membres(['chat'], ['chien'])))
 
+    def test_le_GENRE_ne_contredit_pas_son_espece_ENTRE_deux_photos(self):
+        """13/12 : les trois scenes que l'arbitre << tranchait >> etaient
+        oiseau/canard ou oiseau/poule, et son verdict << oiseau >> aurait
+        efface << canard >>. Le genre se neutralisait DANS une photo, pas
+        ENTRE deux."""
+        self.assertIsNone(ct.arbitrer(self.membres(['oiseau'], ['canard'])))
+        self.assertIsNone(ct.arbitrer(
+            self.membres(['oiseau'], ['oiseau'], ['oiseau'], ['canard']),
+            {'c0': {'bird'}}))
+
+    def test_le_GENRE_s_abstient_et_ne_gagne_jamais(self):
+        """oiseau x3, canard, poule : canard et poule se contredisent, mais
+        le verdict ne peut pas etre le mot le MOINS precis, et une photo
+        << oiseau >> n'a rien a corriger."""
+        r = ct.arbitrer(self.membres(['oiseau'], ['oiseau'], ['oiseau'],
+                                     ['canard'], ['poule']), {'c0': {'bird'}})
+        self.assertIsNotNone(r)
+        self.assertNotEqual(r['verdict'], 'oiseau')
+        self.assertIsNone(r['verdict'], "canard 1 contre poule 1 : mince")
+        self.assertNotIn('c0', r['divergentes'])
+
+    def test_a_cote_d_une_espece_le_GENRE_n_engage_rien(self):
+        """Le mur de Sissi, tel qu'il est dans la base : une photo porte
+        << chauve-souris >> ET << oiseau >>. Son << oiseau >> ne doit pas la
+        rendre compatible avec les << chouette >> : c'est elle qui diverge."""
+        m = self.membres(['chouette'], ['chouette'], ['oiseau'],
+                         ['chauve-souris', 'oiseau'])
+        r = ct.arbitrer(m, {'c0': {'bird'}})
+        self.assertIsNotNone(r, "le cas fondateur doit sortir")
+        self.assertEqual(r['divergentes'], ['c3'])
+        self.assertIsNone(r['verdict'], "chouette 2 contre 1 : mince")
+
     def test_une_photo_SEULE_ne_contredit_personne(self):
         self.assertIsNone(ct.arbitrer(self.membres(['chat', 'chien'])))
 

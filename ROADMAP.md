@@ -30,9 +30,12 @@ RÉFUTÉE par la mesure avant d'être remplacée — calendrier → pixels →
 ensembles disjoints —, puis une quatrième correction parce que le banc ne
 retrouvait pas son propre cas fondateur (il datait par EXIF seul).
 
-**L'état du fonds** : 4 285 photos datées nommant une espèce, 1 878 scènes,
-**29 groupes contradictoires**, **33 photos divergentes**. L'arbitre en
-tranche **3** seul, **26** partent chez l'humain.
+**L'état du fonds** (13/12, après correction de l'arbitre) : 4 285 photos
+datées nommant une espèce, 1 878 scènes, **19 groupes contradictoires**,
+**50 photos, 20 divergentes**. L'arbitre n'en tranche **AUCUN** : les 3 qu'il
+« tranchait » le 12/12 étaient des faux (oiseau/canard, oiseau/poule) et son
+verdict aurait effacé le mot précis. **Les 19 partent chez l'humain** — c'est
+donc l'ÉCRAN (b) qui porte la correction, pas l'arbitre.
 
 **Ce qui reste — la CORRECTION, et elle appartient au serveur.** L'index a un
 écrivain unique : un banc ne peut pas réécrire `kw_fr`. Il faut donc

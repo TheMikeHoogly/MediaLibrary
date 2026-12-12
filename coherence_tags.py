@@ -163,6 +163,27 @@ def _sans_genre(especes):
     return out
 
 
+def _precis(especes):
+    """Les espèces qu'une photo AFFIRME : sans ses genres, sauf si elle ne
+    dit qu'un genre."""
+    precises = {x for x in especes if x not in GENRES}
+    return precises or set(especes)
+
+
+def _se_contredisent(a, b):
+    """Deux photos se contredisent si AUCUNE espèce de l'une n'est compatible
+    avec une espèce de l'autre."""
+    return not any(compatibles(x, y) for x in a for y in b)
+
+
+def _divergentes(membres, tete):
+    """Les photos qui ne nomment rien de compatible avec `tete`. Une photo
+    « oiseau » n'est pas divergente d'un verdict « canard » : on ne la
+    corrigera pas, elle n'a rien de faux."""
+    return [c for c, e in membres
+            if not any(compatibles(x, tete) for x in e)]
+
+
 def scene_de(cle, epoch, separateur='\\'):
     """`(dossier, jour)` — l'unité où l'on peut dire « même sujet » sans voir
     l'image. `None` si la photo n'a pas de date crédible : sans jour, une
@@ -198,6 +219,13 @@ def arbitrer(membres, vu_par_yolo=None):
     `verdict=None` et la scène part chez l'humain : un correcteur qui se
     trompe sans recours a déjà été rejeté une fois (08/08, 18 % de faux
     rejets)."""
+    # Ce qu'une photo AFFIRME : ses espèces précises. Un genre n'est retenu
+    # que s'il est son SEUL mot (imprécision pure). À côté d'une espèce, il
+    # n'engage rien — et le laisser parler masquait le cas fondateur : la
+    # photo « chauve-souris + oiseau » du mur de Sissi devenait compatible
+    # avec les « chouette » par son « oiseau » (13/12, mesuré : le mur avait
+    # disparu de la sortie).
+    membres = [(c, _precis(e)) for c, e in membres]
     presentes = set()
     for _c, e in membres:
         presentes |= e
@@ -209,7 +237,13 @@ def arbitrer(membres, vu_par_yolo=None):
     # « un chat et un chien » suffisait à faire crier la règle — 39 scènes
     # « chat / chien » dont aucune n'était une incohérence. Elles LISTENT deux
     # bêtes, elles n'en nomment pas deux fois la même.
-    if not any(not (a & b)
+    #
+    # Et « disjoint » se juge par COMPATIBILITÉ, pas par égalité des mots :
+    # une photo « oiseau » et une photo « canard » ne se contredisent pas,
+    # l'une est seulement moins précise. Mesuré le 13/12 : sans ça, les TROIS
+    # scènes que l'arbitre « tranchait » étaient oiseau/canard ou
+    # oiseau/poule, et son verdict « oiseau » aurait EFFACÉ « canard ».
+    if not any(_se_contredisent(a, b)
                for i, (_ca, a) in enumerate(membres)
                for _cb, b in membres[i + 1:]):
         return None
@@ -218,7 +252,14 @@ def arbitrer(membres, vu_par_yolo=None):
     for _c, e in membres:
         for x in e:
             compte[x] += 1
-    classement = compte.most_common()
+    # Un GENRE s'ABSTIENT quand une de ses espèces est dans le groupe : il ne
+    # vote ni pour ni contre elle. Sans quoi « oiseau ×3 » battrait
+    # « canard ×1 » et le verdict serait le mot le MOINS précis.
+    jugeant = Counter({x: n for x, n in compte.items()
+                       if not (x in GENRES and set(compte) & GENRES[x])})
+    classement = jugeant.most_common()
+    if len(classement) < 2:
+        return None
     tete, n_tete = classement[0]
     second, n_second = classement[1]
 
@@ -245,7 +286,7 @@ def arbitrer(membres, vu_par_yolo=None):
                            f"{tete} : l'humain tranche")
             return {'especes': dict(compte), 'verdict': None,
                     'raisons': raisons, 'photos': len(membres),
-                    'divergentes': [c for c, e in membres if tete not in e]}
+                    'divergentes': _divergentes(membres, tete)}
     if len(raisons) >= 2:
         verdict = tete
     elif majorite_nette and not yolo:
@@ -253,7 +294,7 @@ def arbitrer(membres, vu_par_yolo=None):
         raisons.append("un seul regard : proposition, pas correction")
     return {'especes': dict(compte), 'verdict': verdict, 'raisons': raisons,
             'photos': len(membres),
-            'divergentes': [c for c, e in membres if tete not in e]}
+            'divergentes': _divergentes(membres, tete)}
 
 
 # Le cosinus au-dessus duquel deux photos montrent LE MÊME SUJET. Ce n'est

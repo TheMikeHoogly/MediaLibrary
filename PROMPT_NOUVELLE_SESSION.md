@@ -1,4 +1,4 @@
-# Reprise — MediaLibrary, après le 12 décembre 2026
+# Reprise — MediaLibrary, après le 13 décembre 2026
 
 > **Ce fichier est ÉPHÉMÈRE.** Il décrit un état, pas des règles. Les règles
 > vivent dans `CLAUDE.md`, le plan dans `ROADMAP.md`, les verdicts dans
@@ -8,54 +8,31 @@
 
 ---
 
-## 0. Ce qui vient de se passer — 12/12 (Mike présent)
+## 0. Ce qui vient de se passer — 13/12 (Mike présent)
 
-Parti d'une plainte : « je cherche *chauve-souris* et je n'ai rien ». **Six
-livraisons**, toutes fusionnées dans `main`, chacune vue en réel.
+Le 12/12 a livré le DÉTECTEUR d'incohérences de tags (`coherence_tags.py`,
+banc `mesure_incoherence_tagueur.py`) après six livraisons parties de « je
+cherche *chauve-souris* et je n'ai rien » — le récit est dans
+`eval/DECISIONS_TAGGING.md` et `git log`.
 
-1. **`03f07ed` — le 6ᵉ axe, LES MOTS ÉCRITS.** Les cinq axes (nom, lieu,
-   espèce, période) ne lisaient RIEN de ce que la médiathèque écrit : tout
-   partait à SigLIP, qui compare aux PIXELS. Or le tagueur a écrit **16 479
-   mots**, dont **15 869 (96,3 %) hors de tout axe**, sur **40 332 photos**.
-   Les photos qui portent les mots passent maintenant en TÊTE (certitude), le
-   sens remplit la suite (ressemblance) — une UNION, pas un filtre. Mot
-   ENTIER, suite exacte. **0,05–0,2 ms** par requête, zéro GPU quand la tête
-   suffit. `PERFORMANCE.md` § 3.29.
-2. **`7c2a749` — le JETON DE BANC.** La porte rendait 401 à tout banc : je ne
-   pouvais plus VÉRIFIER ce que le serveur fait. GET seulement, 127.0.0.1
-   seulement, routes NOMMÉES, identité `banc` (jamais `None`, qui voit tout).
-3. **`ef7d2e1` — vu à l'écran.** « 1500 photo(s) — **15 portent
-   « chauve-souris »** » ; la photo des Seychelles sort au 10ᵉ rang.
-4. **`19738a2` — l'agent git DIT qu'il travaille.** `etat: "en cours"` dès la
-   prise de l'ordre ; son rapport final le remplace ; s'il meurt, l'attente
-   survit et c'est elle qui le dit.
-5. **`3de1dd0` — ce que l'écran a montré d'autre.** Les 15 « chauve-souris »
-   dépouillées : 1 vraie, 4 symboles justes, 1 porte-clés — et **9 fois le
-   même mur**, appelé chauve-souris 4 fois, oiseau 3 fois, chouette 2 fois.
-6. **`f10abdc` — l'AUTO-CORRECTEUR de tags.** Pas « il se trompe » mais
-   **« il n'est pas constant »** : une incohérence se calcule.
+Le 13/12, **avant** de câbler la correction, la contre-vérification de
+l'arbitre l'a fait tomber : **les 3 groupes qu'il « tranchait » étaient des
+faux** (oiseau/canard, oiseau/poule) et son verdict « oiseau » aurait effacé
+le mot précis. Corrigé en trois règles : contradiction par COMPATIBILITÉ ; un
+genre S'ABSTIENT au vote quand une de ses espèces est là ; à côté d'une espèce
+précise un genre N'ENGAGE RIEN (sans quoi le mur de Sissi disparaissait — sa
+photo « chauve-souris + oiseau » devenait compatible avec les « chouette »).
+23 tests verts, banc relancé sur `copie.db`.
 
-**Trois règles successives, chacune RÉFUTÉE par la mesure le jour même** —
-c'est le vrai récit du 12/12 : calendrier (236 alertes, dont 47 « chat/chien »
-qui sont une maison à chat et à chien) → **pixels** (vecteurs SigLIP, cosinus
-≥ 0,90 : −147) → **ensembles disjoints** (une photo qui LISTE deux bêtes ne se
-contredit pas). Puis une quatrième correction parce que le banc ne retrouvait
-pas son propre cas fondateur : il datait par EXIF seul, or le mur de Sissi n'a
-pas d'EXIF — sa date vit dans son NOM.
-
-## 1. L'état du fonds, mesuré
+## 1. L'état du fonds, mesuré (13/12, `copie.db` du 12/12 17:02)
 
 | | |
 |---|---|
-| photos | 44 430 lues (44 438 entrées, 989 illisibles) |
-| vocabulaire écrit par le tagueur | **16 479 mots**, 96,3 % hors des axes nommés |
+| photos | 44 430 lues |
 | photos datées nommant une espèce | **4 285**, formant **1 878 scènes** |
-| **groupes du même sujet qui se contredisent** | **29** — 87 photos, dont **33 divergentes** |
-| tranchés par l'arbitre seul | **3** ; **26** rendus à l'humain |
-
-L'arbitre refuse neuf fois sur dix, et c'est voulu : il n'a le droit de
-conclure qu'avec DEUX raisons concordantes (majorité du groupe **et** second
-regard YOLO non contradictoire).
+| **groupes du même sujet qui se contredisent** | **19** — 50 photos, dont **20 divergentes** |
+| tranchés par l'arbitre seul | **0** ; **19** rendus à l'humain |
+| confusion dominante | chat / chien, 9 groupes |
 
 ## 2. LE SUJET DE LA PROCHAINE SESSION — câbler la CORRECTION
 
@@ -67,11 +44,11 @@ pas, dans cet ordre :
    le modèle de l'attribution des noms (`PERSON_QUEUE`, annulation 10 s). Elle
    reçoit un groupe, l'espèce à garder, les clés à corriger.
 2. **Un écran qui montre le groupe** : ses photos côte à côte, les mots de
-   chacune, et le choix. Les 26 que l'arbitre refuse sont faits pour cet
-   écran-là. `photo-ui` avant d'y toucher.
+   chacune, et le choix. L'arbitre ne tranchant plus RIEN seul, les 19
+   groupes passent tous par cet écran : c'est LUI le correcteur. `photo-ui` avant d'y toucher.
 3. **Un second regard pour ce que YOLO ne connaît pas** (chouette,
    chauve-souris, papillon…). C'est là que le re-tagging incrémental reprend
-   sa place — sur **33 photos**, pas sur 43 000.
+   sa place — sur **20 photos**, pas sur 43 000.
 
 **Ne pas élargir la liste des 22 familles d'espèces avant d'avoir corrigé
 celles-là.** Un plancher qu'on traite vaut mieux qu'un inventaire qu'on
