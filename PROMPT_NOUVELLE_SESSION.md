@@ -1,4 +1,4 @@
-# Reprise — MediaLibrary, après le 13 décembre 2026
+# Reprise — MediaLibrary, après le 13 décembre 2026 (soir)
 
 > **Ce fichier est ÉPHÉMÈRE.** Il décrit un état, pas des règles. Les règles
 > vivent dans `CLAUDE.md`, le plan dans `ROADMAP.md`, les verdicts dans
@@ -68,7 +68,15 @@ remplacé, genre de la bête propagé aux adjectifs/déterminants (table
 courte). Bandeau « Accords » sur /coherence pour les 2 photos d'avant
 (21/04/2017 : « petit chèvre » ×2, « chèvre au repos ») — **attend le clic de
 Mike** ; ensuite `verifier_xmp_coherence.py`. Toute écriture de /coherence
-passe par `_ecrire_coherence`. À faire : les ACCORDS (« chèvre au repos » pour « vaches au
+passe par `_ecrire_coherence`.
+
+**Le soir du 13/12** : `ROADMAP.md` ménagée (72 → 15 Ko) en REVÉRIFIANT
+chaque point sur la machine (`mesure_windows_maj.py`, `verifier_plan_annee`,
+`/api/tri` : 2 dépôts de Mike en attente depuis le 01/11). Puis la
+prévention MESURÉE (`mesure_sources_erreurs_especes.py`) : ni les mots de
+représentation, ni YOLO (il appelle « dog » les chats nommés) ; le signal sûr
+est l'animal NOMMÉ contre les mots — 10 photos. Décision de Mike attendue :
+file de revue ou correction automatique. À faire : les ACCORDS (« chèvre au repos » pour « vaches au
 repos ») — garder au moins le pluriel.
 
 Ensuite : mesurer le seuil 0,78 sur d'autres sujets (Schlounki : une photo
