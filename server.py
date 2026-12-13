@@ -6158,35 +6158,51 @@ def appliquer_coherence(cles, garder, dry=False, par=None, mot=None,
                        'ajoute': c['xmp_add']} for k, e, c in a_faire[:30]]}
     if dry or not a_faire:
         return res
+    def verdict_pour(e, c):
+        # Ce qui a été déclaré FAUX sur cette photo, en plus de ce qui l'est
+        # encore : un verdict qui en remplace un autre les cumule.
+        ancien = e.get('verdict_espece') or {}
+        retire = set(c['fautives']) | (
+            set(ancien.get('retire') or ()) if isinstance(ancien, dict)
+            else set())
+        return ct.verdict_de(garder, mot, retire, par, time.time())
+
+    nom = _ecrire_coherence(
+        [(k, e, c['kw_fr'], c['kw_en'], verdict_pour(e, c), c['xmp_del'],
+          c['xmp_add']) for k, e, c in a_faire], quoi, par)
+    if nom:
+        res['journal'] = nom
+    return res
+
+
+def _ecrire_coherence(items, quoi, par):
+    """L'UNIQUE écriture de /coherence — correction, extension au même sujet,
+    reprise des accords. `items` : `[(clé, fiche, kw_fr, kw_en, verdict,
+    xmp_del, xmp_add)]`. Index + file XMP + carnet des verdicts + journal
+    avant/après (que lisent « Annuler » et `verifier_xmp_coherence.py`).
+    Rend le nom du journal, ou None s'il n'a pas pu s'écrire."""
     journal = [json.dumps({'at': time.time(), 'garder': quoi, 'par': par,
-                           'photos': len(a_faire)}, ensure_ascii=False)]
+                           'photos': len(items)}, ensure_ascii=False)]
     with _COHERENCE_LOCK:
-        for k, e, c in a_faire:
+        for k, e, kw_fr, kw_en, verdict, xmp_del, xmp_add in items:
             avant = {ch: copy.deepcopy(e.get(ch)) for ch in _CHAMPS_COHERENCE}
-            e['kw_fr'] = c['kw_fr']
-            e['kw_en'] = c['kw_en']
-            # Ce qui a été déclaré FAUX sur cette photo, en plus de ce qui
-            # l'est encore : un verdict qui en remplace un autre les cumule.
-            ancien = e.get('verdict_espece') or {}
-            retire = set(c['fautives']) | (
-                set(ancien.get('retire') or ()) if isinstance(ancien, dict)
-                else set())
-            e['verdict_espece'] = ct.verdict_de(garder, mot, retire, par,
-                                                time.time())
+            e['kw_fr'] = kw_fr
+            e['kw_en'] = kw_en
+            e['verdict_espece'] = verdict
             if 'a_redecrire' in e:
                 del e['a_redecrire']
             apres = {ch: copy.deepcopy(e.get(ch)) for ch in _CHAMPS_COHERENCE}
             journal.append(json.dumps(
                 {'k': k, 'avant': avant, 'apres': apres,
-                 'xmp_del': c['xmp_del'], 'xmp_add': c['xmp_add']},
-                ensure_ascii=False))
-            for t in c['xmp_del']:
+                 'xmp_del': xmp_del, 'xmp_add': xmp_add}, ensure_ascii=False))
+            for t in xmp_del:
                 _enqueue_person_write(k, t, 'del')
-            for t in c['xmp_add']:
+            for t in xmp_add:
                 _enqueue_person_write(k, t, 'add')
         STORE.flush()
         _COHERENCE_MEMO['res'] = None
-    _noter_verdicts([(k, e.get('verdict_espece')) for k, e, _c in a_faire])
+    _noter_verdicts([(it[0], it[4]) for it in items])
+    nom = None
     try:
         CORBEILLE_COHERENCE.mkdir(exist_ok=True)
         ts = time.strftime('%Y%m%d_%H%M%S')
@@ -6196,12 +6212,77 @@ def appliquer_coherence(cles, garder, dry=False, par=None, mot=None,
             i += 1
             jp = CORBEILLE_COHERENCE / f'coherence_{ts}_{i}.jsonl'
         jp.write_text("\n".join(journal) + "\n", encoding='utf-8')
-        res['journal'] = jp.name
+        nom = jp.name
     except OSError as ex:
         print(f"  ! journal de coherence impossible : {ex}")
     # ASCII PUR : un test peut executer cette ligne sans PYTHONUTF8.
     print("  Coherence : %d photo(s) corrigee(s) en %s - reversible"
-          % (len(a_faire), quoi.encode('ascii', 'replace').decode()))
+          % (len(items), str(quoi).encode('ascii', 'replace').decode()))
+    return nom
+
+
+def accords_a_reprendre(appliquer=False, par=None):
+    """Les mots-clés que la règle d'accord (13/12) écrirait autrement.
+
+    Les corrections d'avant la règle ont produit « petit chèvre » et
+    « chèvre au repos ». Pour chaque photo corrigée, on refait la correction
+    depuis ce qui était écrit AVANT (le journal), avec le verdict qu'elle
+    porte, et on compare. Une photo modifiée depuis (re-tag, autre geste)
+    n'est pas touchée. `appliquer=False` : la liste seulement — l'écriture
+    attend le clic de l'humain, comme toute correction."""
+    import coherence_tags as ct
+    try:
+        js = sorted(CORBEILLE_COHERENCE.glob('coherence_*.jsonl'))
+    except OSError:
+        js = []
+    derniere = {}                      # clé → (avant, apres) du DERNIER geste
+    for jp in js:
+        try:
+            lignes = jp.read_text(encoding='utf-8').splitlines()
+        except OSError:
+            continue
+        for ligne in lignes[1:]:
+            try:
+                op = json.loads(ligne)
+            except ValueError:
+                continue
+            if 'k' in op:
+                premier = derniere.get(op['k'], (op.get('avant'), None))[0]
+                derniere[op['k']] = (premier, op.get('apres'))
+    items, liste = [], []
+    for k, (avant, apres) in derniere.items():
+        e = STORE.data.get(k)
+        if not isinstance(e, dict) or not avant or not apres:
+            continue
+        if {ch: e.get(ch) for ch in _CHAMPS_COHERENCE} != apres:
+            continue                   # modifiée depuis : pas à nous
+        v = e.get('verdict_espece')
+        if not isinstance(v, dict):
+            continue
+        try:
+            c = ct.corriger_entree(
+                {'kw_fr': avant.get('kw_fr'), 'kw_en': avant.get('kw_en')},
+                v.get('garder') or '', v.get('mot') or '',
+                seulement=v.get('retire') or None)
+        except ValueError:
+            continue
+        if not c['a_corriger']:
+            continue
+        kw_fr, kw_en = c['kw_fr'], c['kw_en']
+        if kw_fr == list(e.get('kw_fr') or []) and \
+                kw_en == list(e.get('kw_en') or []):
+            continue
+        a = {ct._norm(x): str(x) for x in (e.get('kw_fr') or []) + (e.get('kw_en') or [])}
+        b = {ct._norm(x): str(x) for x in kw_fr + kw_en}
+        xmp_del = [x for n, x in a.items() if n not in b]
+        xmp_add = [x for n, x in b.items() if n not in a]
+        items.append((k, e, kw_fr, kw_en, v, xmp_del, xmp_add))
+        liste.append({'key': k, 'retire': xmp_del, 'ajoute': xmp_add,
+                      'vignette': '/api/thumb?key=' + urllib.parse.quote(
+                          k, safe='')})
+    res = {'ok': True, 'photos': liste}
+    if appliquer and items:
+        res['journal'] = _ecrire_coherence(items, 'accords', par)
     return res
 
 
@@ -17307,6 +17388,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == '/api/coherence/voisins':
             res = voisins_du_verdict(d.get('cles') or [], d.get('garder'),
                                      d.get('mot'))
+        elif path == '/api/coherence/accords':
+            res = accords_a_reprendre(appliquer=bool(d.get('appliquer')),
+                                      par=utilisateur_vu())
         elif path in ('/api/coherence/laisser', '/api/coherence/reprendre'):
             res = laisser_groupe(d.get('id'), utilisateur_vu(),
                                  reprendre=path.endswith('/reprendre'))

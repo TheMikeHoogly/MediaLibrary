@@ -61,7 +61,14 @@ groupes** : la page est vide (« Aucun groupe ne se contredit »).
 identifiant fictif, identifiant malformé refusé en 400), mais **aucun groupe
 juste ne s'est présenté** — tous étaient de vraies erreurs. À la première
 fausse alerte (nouvelles photos taguées), vérifier qu'un groupe laissé
-disparaît et ne revient pas après *Recalculer*. À faire : les ACCORDS (« chèvre au repos » pour « vaches au
+disparaît et ne revient pas après *Recalculer*.
+
+**Les ACCORDS** (13/12 soir) : `coherence_tags.accorder` — nombre du mot
+remplacé, genre de la bête propagé aux adjectifs/déterminants (table
+courte). Bandeau « Accords » sur /coherence pour les 2 photos d'avant
+(21/04/2017 : « petit chèvre » ×2, « chèvre au repos ») — **attend le clic de
+Mike** ; ensuite `verifier_xmp_coherence.py`. Toute écriture de /coherence
+passe par `_ecrire_coherence`. À faire : les ACCORDS (« chèvre au repos » pour « vaches au
 repos ») — garder au moins le pluriel.
 
 Ensuite : mesurer le seuil 0,78 sur d'autres sujets (Schlounki : une photo

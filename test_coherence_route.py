@@ -91,18 +91,27 @@ class LaRoute(unittest.TestCase):
 class LaCorrection(unittest.TestCase):
 
     def test_la_description_n_est_jamais_reecrite(self):
-        _n, corps = fonction('appliquer_coherence')
+        _n, corps = fonction('_ecrire_coherence')
         ecrites = cles_ecrites(corps)
         self.assertNotIn('desc', ecrites)
         self.assertEqual(ecrites - {'a_redecrire'},
                          {'kw_fr', 'kw_en', 'verdict_espece'})
 
     def test_le_fichier_suit_l_index(self):
-        _n, corps = fonction('appliquer_coherence')
+        _n, corps = fonction('_ecrire_coherence')
         a = appels(corps)
         self.assertIn('_enqueue_person_write', a)
         self.assertIn('flush', a)
         self.assertIn('write_text', a, "le geste est journalise")
+
+    def test_une_seule_ecriture_pour_tous_les_gestes(self):
+        """Correction, meme sujet, accords : tous passent par
+        `_ecrire_coherence` -- deux ecritures de la meme regle divergent."""
+        for f in ('appliquer_coherence', 'accords_a_reprendre'):
+            _n, corps = fonction(f)
+            self.assertIn('_ecrire_coherence', appels(corps), f)
+            self.assertEqual(cles_ecrites(corps), set(), f)
+            self.assertNotIn('_enqueue_person_write', appels(corps), f)
 
     def test_l_annulation_rend_aussi_le_fichier(self):
         _n, corps = fonction('annuler_coherence')

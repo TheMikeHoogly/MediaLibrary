@@ -73,10 +73,9 @@ corrections portaient sur une REPRÉSENTATION).
 
 Fin de nuit : 31 photos corrigées par Mike (XMP 31/31), il reste **2
 groupes**. Corrigé sur ce qu'il a vu : hors du groupe regardé, seul le mot
-DÉCLARÉ faux se corrige (la chambre attirait les chiens d'une plage). **À
-faire** : les ACCORDS — « vaches au repos » est devenu « chèvre au repos »,
-« petit chiot » « petit chèvre » ; garder au moins le pluriel (la famille
-connaît ses formes plurielles).
+DÉCLARÉ faux se corrige (la chambre attirait les chiens d'une plage). **Les ACCORDS**
+sont faits (13/12 soir) : nombre et genre, table courte ; les 2 photos
+d'avant attendent le clic de Mike dans le bandeau « Accords ».
 
 ## Le 6ᵉ axe — LES MOTS ÉCRITS (12/12, demande de Mike)
 

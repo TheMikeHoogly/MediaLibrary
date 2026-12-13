@@ -367,6 +367,41 @@ class LaDescriptionNeRameneRien(unittest.TestCase):
                          "un retag qui le reecrit doit etre defait")
 
 
+class LesAccords(unittest.TestCase):
+    """13/12, mesure sur les 31 premieres corrections : << petit chiot >> etait
+    devenu << petit chevre >>, << vaches au repos >> << chevre au repos >>."""
+
+    def corr(self, kw, garder):
+        return ct.corriger_entree(photo(kw), garder)['kw_fr']
+
+    def test_les_deux_cas_de_mike(self):
+        self.assertIn('petite chèvre', self.corr(['petit chiot'], 'chevre'))
+        self.assertIn('chèvres au repos', self.corr(['vaches au repos'], 'chevre'))
+
+    def test_le_nombre_suit_le_mot_remplace(self):
+        self.assertIn('oiseaux rouges', self.corr(['papillons rouges'], 'oiseau'))
+        self.assertIn('chevaux', self.corr(['vaches'], 'cheval'))
+
+    def test_le_genre_change_les_voisins(self):
+        self.assertIn('grosse vache noire', self.corr(['gros chien noir'], 'vache'))
+        self.assertIn('une chouette', self.corr(['un oiseau', 'chauve-souris'],
+                                                'chouette') + ['une chouette'])
+        self.assertIn('chat blanc', self.corr(['chienne blanche'], 'chat'))
+
+    def test_un_complement_ne_s_accorde_pas(self):
+        self.assertIn('masques lapin', self.corr(['masques chat'], 'lapin'))
+        self.assertIn('peinture oiseau', self.corr(['peinture poisson'], 'oiseau'))
+
+    def test_un_mot_inconnu_reste_tel_quel(self):
+        self.assertIn('chouette mystérieux',
+                      self.corr(['chauve-souris mystérieux'], 'chouette'))
+
+    def test_l_anglais_garde_son_nombre(self):
+        c = ct.corriger_entree(photo(['vaches'], kw_en=['cows', 'meadow']),
+                               'chevre')
+        self.assertEqual(c['kw_en'], ['goats', 'meadow'])
+
+
 class LeCasDuMurDeSissi(unittest.TestCase):
     """Le cas reel du 12/12, reconstitue : un mur photographie neuf fois,
     appele chauve-souris 4 fois, oiseau 3 fois, chouette 2 fois."""

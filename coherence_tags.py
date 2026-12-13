@@ -57,7 +57,8 @@ __all__ = ['FAMILLES', 'GENRES', 'ESPECE_PAR_MOT', 'LABEL_YOLO',
            'incoherences', 'sous_scenes', 'SEUIL_MEME_SUJET',
            'EN_PAR_FAMILLE', 'mot_affiche', 'corriger_entree',
            'mot_libre_valide', 'verdict_de', 'reappliquer', 'mots_retires',
-           'effacer_mots', 'SEUIL_VOISIN_COCHE', 'SEUIL_VOISIN_MONTRE']
+           'effacer_mots', 'SEUIL_VOISIN_COCHE', 'SEUIL_VOISIN_MONTRE',
+           'accorder']
 
 # Les ESPÈCES que le tagueur nomme, et leurs variantes — une famille = une
 # bête. Deux mots d'une même famille ne se contredisent jamais ; deux mots de
@@ -428,7 +429,7 @@ def mot_affiche(espece):
     return _AFFICHAGE.get(espece, espece)
 
 
-def _remplacer(liste, fautifs, bon):
+def _remplacer(liste, fautifs, bon, accord=None):
     """Remplace chaque mot FAUTIF (mot entier, comparaison normalisée) par
     `bon` dans une liste de mots-clés. Un mot-clé qui ne devient que `bon`
     alors que `bon` y est déjà disparaît. `bon=None` : le mot-clé fautif
@@ -445,8 +446,10 @@ def _remplacer(liste, fautifs, bon):
         for i, m in enumerate(morceaux):
             nu = _norm(m).strip('.,;!?()"\'')
             if nu and nu in fautifs:
-                morceaux[i] = bon
+                morceaux[i] = bon if accord is None else accord(nu, bon)
                 change = True
+        if change and accord is not None and bon is not None:
+            morceaux = _accorder_voisins(morceaux, fautifs)
         if change and bon is None:
             retires.append(s)
             continue
@@ -522,8 +525,10 @@ def corriger_entree(entree, garder, mot=None, seulement=None):
     en_fautifs = {m for f in fautives for m in EN_PAR_FAMILLE.get(f, ())}
     kw_fr0 = list(entree.get('kw_fr') or [])
     kw_en0 = list(entree.get('kw_en') or [])
-    kw_fr, _r1 = _remplacer(kw_fr0, fr_fautifs, bon_fr)
-    kw_en, _r2 = _remplacer(kw_en0, en_fautifs, bon_en)
+    acc_fr = (lambda nu, bon: accorder(nu, garder)) if not aucun else None
+    acc_en = (lambda nu, bon: _accorder_en(nu, garder)) if not aucun else None
+    kw_fr, _r1 = _remplacer(kw_fr0, fr_fautifs, bon_fr, acc_fr)
+    kw_en, _r2 = _remplacer(kw_en0, en_fautifs, bon_en, acc_en)
     # Le mot juste doit être là, même quand le faux ne vivait que dans la
     # description : la recherche doit trouver la bête, pas seulement perdre
     # l'autre.
@@ -618,3 +623,120 @@ def effacer_mots(texte, mots):
 #   en dessous — pas montrée.
 SEUIL_VOISIN_COCHE = 0.78
 SEUIL_VOISIN_MONTRE = 0.60
+
+
+# ─── LES ACCORDS (13/12) ─────────────────────────────────────────────────────
+#
+# Mesuré sur les 31 premières corrections de Mike : 3 mots-clés mal accordés
+# sur 2 photos — « petit chiot » → « petit chèvre », « vaches au repos » →
+# « chèvre au repos ». Le NOMBRE suit le mot remplacé ; le GENRE est celui de
+# la nouvelle bête et se propage aux adjectifs et déterminants DU MÊME
+# mot-clé — par une table courte : un mot qu'elle ne connaît pas reste tel
+# quel (mieux vaut un accord manqué qu'un mot inventé).
+
+_FORMES = {   # famille → (singulier, pluriel), comme on l'écrit
+    'chat': ('chat', 'chats'), 'chien': ('chien', 'chiens'),
+    'chouette': ('chouette', 'chouettes'),
+    'chauve-souris': ('chauve-souris', 'chauves-souris'),
+    'oiseau': ('oiseau', 'oiseaux'), 'cheval': ('cheval', 'chevaux'),
+    'vache': ('vache', 'vaches'), 'mouton': ('mouton', 'moutons'),
+    'chevre': ('chèvre', 'chèvres'), 'lapin': ('lapin', 'lapins'),
+    'ecureuil': ('écureuil', 'écureuils'), 'renard': ('renard', 'renards'),
+    'cerf': ('cerf', 'cerfs'), 'singe': ('singe', 'singes'),
+    'tortue': ('tortue', 'tortues'), 'poisson': ('poisson', 'poissons'),
+    'papillon': ('papillon', 'papillons'), 'canard': ('canard', 'canards'),
+    'poule': ('poule', 'poules'), 'cygne': ('cygne', 'cygnes'),
+    'ane': ('âne', 'ânes'), 'cochon': ('cochon', 'cochons'),
+}
+_FEMININES = {'chouette', 'chauve-souris', 'vache', 'chevre', 'tortue', 'poule'}
+# Les variantes AU PLURIEL et AU FÉMININ (formes normalisées, sans accent).
+_VAR_PLURIEL = {
+    'chats', 'chatons', 'chiens', 'chiots', 'chouettes', 'hiboux',
+    'chauves-souris', 'oiseaux', 'chevaux', 'poneys', 'vaches', 'veaux',
+    'moutons', 'agneaux', 'chevres', 'lapins', 'ecureuils', 'renards',
+    'cerfs', 'biches', 'singes', 'tortues', 'poissons', 'papillons',
+    'canards', 'poules', 'cygnes', 'anes', 'cochons'}
+_VAR_FEMININ = {
+    'chatte', 'chienne', 'chouette', 'chouettes', 'chauve-souris',
+    'chauves-souris', 'vache', 'vaches', 'brebis', 'chevre', 'chevres',
+    'biche', 'biches', 'tortue', 'tortues', 'cane', 'poule', 'poules',
+    'truie', 'jument', 'chevrette'}
+_EN_FORMES = {f: (v[0], v[1] if len(v) > 1 else v[0])
+              for f, v in EN_PAR_FAMILLE.items()}
+_EN_FORMES['mouton'] = ('sheep', 'sheep')
+_EN_FORMES['poisson'] = ('fish', 'fish')
+_EN_FORMES['cerf'] = ('deer', 'deer')
+
+# Adjectifs et déterminants : (masc. sing., fém. sing., masc. pl., fém. pl.).
+_ADJ = [
+    ('petit', 'petite', 'petits', 'petites'), ('grand', 'grande', 'grands', 'grandes'),
+    ('gros', 'grosse', 'gros', 'grosses'), ('blanc', 'blanche', 'blancs', 'blanches'),
+    ('noir', 'noire', 'noirs', 'noires'), ('brun', 'brune', 'bruns', 'brunes'),
+    ('gris', 'grise', 'gris', 'grises'), ('roux', 'rousse', 'roux', 'rousses'),
+    ('beau', 'belle', 'beaux', 'belles'), ('vieux', 'vieille', 'vieux', 'vieilles'),
+    ('mignon', 'mignonne', 'mignons', 'mignonnes'), ('doux', 'douce', 'doux', 'douces'),
+    ('bleu', 'bleue', 'bleus', 'bleues'), ('vert', 'verte', 'verts', 'vertes'),
+    ('rouge', 'rouge', 'rouges', 'rouges'), ('jaune', 'jaune', 'jaunes', 'jaunes'),
+    ('jeune', 'jeune', 'jeunes', 'jeunes'), ('sauvage', 'sauvage', 'sauvages', 'sauvages'),
+    ('endormi', 'endormie', 'endormis', 'endormies'),
+    ('couché', 'couchée', 'couchés', 'couchées'), ('assis', 'assise', 'assis', 'assises'),
+    ('allongé', 'allongée', 'allongés', 'allongées'), ('mort', 'morte', 'morts', 'mortes'),
+    ('seul', 'seule', 'seuls', 'seules'), ('sculpté', 'sculptée', 'sculptés', 'sculptées'),
+    ('peint', 'peinte', 'peints', 'peintes'), ('dessiné', 'dessinée', 'dessinés', 'dessinées'),
+    ('un', 'une', 'des', 'des'), ('le', 'la', 'les', 'les'),
+    ('ce', 'cette', 'ces', 'ces'), ('mon', 'ma', 'mes', 'mes'),
+    ('son', 'sa', 'ses', 'ses'),
+]
+_ADJ_PAR_FORME = {}
+for _t in _ADJ:
+    for _i, _f in enumerate(_t):
+        # (genre, nombre) — un ambigu (« gris », « rouge ») garde la PREMIÈRE
+        # lecture ; il ne change de forme que si sa cible diffère.
+        _ADJ_PAR_FORME.setdefault(_norm(_f), (_t, _i))
+
+
+def _nombre(variante_nue):
+    return 1 if variante_nue in _VAR_PLURIEL else 0
+
+
+def accorder(variante_nue, garder):
+    """La forme de `garder` au NOMBRE du mot remplacé : « vaches » → « chèvres »."""
+    return _FORMES[garder][_nombre(variante_nue)]
+
+
+def _accorder_en(mot_nu, garder):
+    pluriel = mot_nu.endswith('s') and mot_nu not in ('bus',)
+    return _EN_FORMES[garder][1 if pluriel else 0]
+
+
+def _accorder_voisins(morceaux, fautifs):
+    """Ré-accorde les adjectifs et déterminants du mot-clé au GENRE de la
+    nouvelle bête — seulement quand le mot-clé ne nomme qu'UNE bête (« petit
+    chien et grande vache » : on ne sait plus qui accorde quoi)."""
+    noms = [i for i, m in enumerate(morceaux)
+            if _norm(m).strip('.,;!?()"\'') in ESPECE_PAR_MOT
+            or _norm(m) in {_norm(v) for f in _FORMES.values() for v in f}]
+    if len(noms) != 1:
+        return morceaux
+    tete = _norm(morceaux[noms[0]])
+    fam = next((f for f, v in _FORMES.items()
+                if tete in {_norm(v[0]), _norm(v[1])}), None)
+    if fam is None:
+        return morceaux
+    pl = 1 if tete == _norm(_FORMES[fam][1]) and tete != _norm(_FORMES[fam][0]) else 0
+    fem = 1 if fam in _FEMININES else 0
+    cible = {(0, 0): 0, (1, 0): 1, (0, 1): 2, (1, 1): 3}[(fem, pl)]
+    out = list(morceaux)
+    for i, m in enumerate(out):
+        if i == noms[0] or not m.strip():
+            continue
+        t = _ADJ_PAR_FORME.get(_norm(m))
+        if t is None:
+            continue
+        forme = t[0][cible]
+        if _norm(forme) == _norm(m):
+            continue                       # déjà accordé : on n'y touche pas
+        if m[:1].isupper():
+            forme = forme[:1].upper() + forme[1:]
+        out[i] = forme
+    return out

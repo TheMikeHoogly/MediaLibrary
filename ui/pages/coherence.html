@@ -62,6 +62,9 @@
 .photo .kw { color: var(--graphite); overflow-wrap: anywhere; }
 .photo .yolo { font-family: var(--f-donnees); color: var(--graphite); }
 @media (hover: hover) { .photo:hover { background: var(--salle-3); } }
+/* Le bandeau des accords MONTRE, il ne se coche pas : pas de curseur de clic. */
+#accords .photo { cursor: default; }
+@media (hover: hover) { #accords .photo:hover { background: var(--salle); } }
 
 /* Le choix de la bete et le geste. Le chip est le composant canonique :
    aria-pressed le DIT, la classe ne fait que peindre. */
@@ -256,6 +259,7 @@ function charger(forcer){
   return fetch('/api/coherence' + (forcer ? '?forcer=1' : ''))
     .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(rendre)
+    .then(chargerAccords)
     .catch(function(e){
       document.getElementById('liste').innerHTML =
         '<p class="vide"><b>Les groupes n&rsquo;ont pas pu &ecirc;tre calcul&eacute;s.</b> ' +
@@ -297,7 +301,7 @@ function defaireCorrection(){
 // clavier ; #liste ne fait que recevoir le clic qui remonte.
 document.getElementById('liste').addEventListener('click', function(ev){
   var art = ev.target.closest('.groupe');
-  if (!art) return;
+  if (!art || art.id === 'accords') return;   // le bandeau a son propre bouton
   var ph = ev.target.closest('.photo');
   if (ph){
     var on = ph.getAttribute('aria-pressed') !== 'true';
@@ -493,6 +497,59 @@ function laisser(art){
       msg.className = 'msg erreur';
       msg.textContent = 'Choix non enregistré : ' + e.message + '.';
     });
+}
+
+// LES ACCORDS (13/12). Les corrections d'avant la règle d'accord ont écrit
+// « petit chèvre » ; la page le dit, montre l'avant / après, et attend le
+// clic — comme toute correction. Même journal : « Annuler » s'y applique.
+function chargerAccords(){
+  return poster('/api/coherence/accords', {appliquer: false})
+    .then(function(d){
+      var vieux = document.getElementById('accords');
+      if (vieux) vieux.remove();
+      if (!d.photos.length) return;
+      var sec = document.createElement('section');
+      sec.id = 'accords';
+      sec.className = 'groupe';
+      sec.dataset.suite = '1';
+      var n = d.photos.length;
+      var h = '<header><span class="jour">Accords</span>' +
+        '<span class="dossier">' + n + ' photo' + (n > 1 ? 's ont' : ' a') +
+        ' un mot mal accordé par une correction passée</span></header>' +
+        '<div class="photos">';
+      d.photos.forEach(function(p){
+        var nom = p.key.split(/[\\/]/).pop();
+        h += '<div class="photo" aria-pressed="false">' +
+          '<img data-src="' + esc(p.vignette) + '" alt="' + esc(nom) + '">' +
+          '<span class="esp">' + esc(p.retire.join(', ')) + '</span>' +
+          '<span class="kw">→ ' + esc(p.ajoute.join(', ')) + '</span></div>';
+      });
+      h += '</div><div class="choix"><span class="sp"></span>' +
+        '<button type="button" class="btn btn--confirmer" id="accords-go">' +
+        'Corriger les accords</button></div>' +
+        '<p class="msg" id="accords-msg" aria-live="polite"></p>';
+      sec.innerHTML = h;
+      var l = document.getElementById('liste');
+      l.insertBefore(sec, l.firstChild);
+      if (window.Vignettes) window.Vignettes.brancher(sec);
+      document.getElementById('accords-go').addEventListener('click', function(){
+        var b = this;
+        b.disabled = true;
+        poster('/api/coherence/accords', {appliquer: true})
+          .then(function(r){
+            montrerToast(r.photos.length + ' photo' + (r.photos.length > 1 ? 's' : '') +
+              ' réaccordée' + (r.photos.length > 1 ? 's' : '') + '.', defaireCorrection);
+            sec.remove();
+          })
+          .catch(function(e){
+            document.getElementById('accords-msg').className = 'msg erreur';
+            document.getElementById('accords-msg').textContent =
+              'Correction refusée : ' + e.message + '. Rien n’a été écrit.';
+            b.disabled = false;
+          });
+      });
+    })
+    .catch(function(){ /* le bandeau est un plus : son absence ne casse rien */ });
 }
 
 document.getElementById('liste').addEventListener('input', function(ev){
