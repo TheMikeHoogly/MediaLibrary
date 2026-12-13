@@ -55,7 +55,13 @@ retour : hors du groupe regardé, seul le mot DÉCLARÉ faux se corrige
 détecteur. Il reste **2 groupes**. ***Annuler* VU le 13/12 au matin**
 (chien → mouton rendu, index ET XMP, verifier 32/32) — après avoir corrigé
 un 501 : la route ne lisait pas le corps `{}` d'*Annuler*, qui se collait à
-la requête suivante (« {}GET »). **Pas encore vu** : « C'est juste ». À faire : les ACCORDS (« chèvre au repos » pour « vaches au
+la requête suivante (« {}GET »). Le soir du 13/12, **Mike a traité les 19
+groupes** : la page est vide (« Aucun groupe ne se contredit »).
+« C'est juste » : la MÉCANIQUE est vue (laisser / reprendre sur un
+identifiant fictif, identifiant malformé refusé en 400), mais **aucun groupe
+juste ne s'est présenté** — tous étaient de vraies erreurs. À la première
+fausse alerte (nouvelles photos taguées), vérifier qu'un groupe laissé
+disparaît et ne revient pas après *Recalculer*. À faire : les ACCORDS (« chèvre au repos » pour « vaches au
 repos ») — garder au moins le pluriel.
 
 Ensuite : mesurer le seuil 0,78 sur d'autres sujets (Schlounki : une photo
