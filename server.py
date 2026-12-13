@@ -17287,10 +17287,16 @@ class Handler(BaseHTTPRequestHandler):
     def _do_coherence_post(self, path):
         """Corriger les tags d'un groupe, ou défaire la dernière correction.
         Admin seul : c'est une écriture dans le fonds (XMP des fichiers)."""
+        # Le corps est lu EN PREMIER, quelle que soit la route — refus
+        # compris. 13/12 : « Annuler » envoie `{}` et cette branche ne le
+        # lisait pas ; les deux octets restaient dans la connexion réutilisée
+        # et se collaient à la requête suivante, reçue « {}GET » → 501, et la
+        # page disait « les groupes n'ont pas pu être calculés » juste après
+        # une annulation réussie.
+        d = self._read_json_body() or {}
         if not self._exige_admin('corriger les tags'):
             return
         if path == '/api/coherence/appliquer':
-            d = self._read_json_body() or {}
             res = appliquer_coherence(d.get('cles') or [], d.get('garder'),
                                       dry=bool(d.get('dry')),
                                       par=utilisateur_vu(),
@@ -17299,11 +17305,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == '/api/coherence/annuler':
             res = annuler_coherence()
         elif path == '/api/coherence/voisins':
-            d = self._read_json_body() or {}
             res = voisins_du_verdict(d.get('cles') or [], d.get('garder'),
                                      d.get('mot'))
         elif path in ('/api/coherence/laisser', '/api/coherence/reprendre'):
-            d = self._read_json_body() or {}
             res = laisser_groupe(d.get('id'), utilisateur_vu(),
                                  reprendre=path.endswith('/reprendre'))
         else:

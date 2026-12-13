@@ -64,10 +64,22 @@ class LaRoute(unittest.TestCase):
     def test_ecrire_est_reserve_a_l_admin(self):
         _n, corps = fonction('_do_coherence_post')
         self.assertIn('_exige_admin', appels(corps))
-        premier = corps[0]
+        premier = corps[1]
         self.assertIsInstance(premier, ast.If,
-                              "le controle d'admin vient AVANT tout geste")
+                              "le controle d'admin vient juste apres la lecture du corps, "
+                              "AVANT tout geste")
         self.assertIn('_exige_admin', appels([premier]))
+
+    def test_le_corps_est_lu_avant_tout_refus(self):
+        """13/12 : un corps non lu reste dans la connexion et corrompt la
+        requete suivante (`{}GET` -> 501). Lu en tete, une seule fois."""
+        _n, corps = fonction('_do_coherence_post')
+        lectures = [n for st in corps for n in ast.walk(st)
+                    if isinstance(n, ast.Call)
+                    and getattr(n.func, 'attr', '') == '_read_json_body']
+        self.assertEqual(len(lectures), 1)
+        self.assertIn('_read_json_body', appels([corps[0]]),
+                      "lu AVANT le controle d'admin")
 
     def test_les_routes_sont_branchees(self):
         self.assertIn("'/api/coherence/'", SRC)

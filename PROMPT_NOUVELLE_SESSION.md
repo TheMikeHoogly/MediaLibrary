@@ -52,8 +52,10 @@ Fin du 13/12 (nuit), après une revue demandée par Mike, livré :
 « Corriger aussi » ; XMP 31/31 (contre-épreuve 30/31). Corrigé sur son
 retour : hors du groupe regardé, seul le mot DÉCLARÉ faux se corrige
 (`seulement=`), et la description ne ramène plus une famille retirée au
-détecteur. Il reste **2 groupes**. **Pas encore vu** : *Annuler*, « C'est
-juste ». À faire : les ACCORDS (« chèvre au repos » pour « vaches au
+détecteur. Il reste **2 groupes**. ***Annuler* VU le 13/12 au matin**
+(chien → mouton rendu, index ET XMP, verifier 32/32) — après avoir corrigé
+un 501 : la route ne lisait pas le corps `{}` d'*Annuler*, qui se collait à
+la requête suivante (« {}GET »). **Pas encore vu** : « C'est juste ». À faire : les ACCORDS (« chèvre au repos » pour « vaches au
 repos ») — garder au moins le pluriel.
 
 Ensuite : mesurer le seuil 0,78 sur d'autres sujets (Schlounki : une photo
