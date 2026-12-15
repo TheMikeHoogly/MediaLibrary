@@ -30,9 +30,15 @@ RACINE = Path(__file__).resolve().parent
 
 
 def journaux(dossier):
+    """Le DERNIER geste par photo. 15/12 : la reprise des accords réécrit des
+    photos déjà corrigées le 13/12 — juger chaque journal isolément accusait
+    l'ancien geste de ne plus être dans le fichier, alors qu'il avait été
+    remplacé par le suivant. L'ordre des journaux est celui de leur nom
+    (horodaté) ; les annulés comptent, à leur place."""
     d = Path(dossier)
-    out = []
-    for jp in sorted(d.glob('coherence_*.jsonl*')):
+    par_cle = {}
+    for jp in sorted(d.glob('coherence_*.jsonl*'),
+                     key=lambda p: p.name.split('.')[0]):
         annule = jp.name.endswith('.annule')
         for ligne in jp.read_text(encoding='utf-8').splitlines():
             try:
@@ -40,8 +46,8 @@ def journaux(dossier):
             except ValueError:
                 continue
             if 'k' in op:
-                out.append((jp.name, annule, op))
-    return out
+                par_cle[op['k']] = (jp.name, annule, op)
+    return list(par_cle.values())
 
 
 def juger(ops, tags_par_chemin, uploads):

@@ -31,8 +31,11 @@ et récit : `eval/DECISIONS_TAGGING.md`.
 contre-épreuve 30/31), *Annuler* vu de bout en bout, les accords.
 
 **Reste** :
-- le bandeau **Accords** (2 photos du 21/04/2017) et les **8 photos « Le nom
-  dit autre chose »** (Inti, Caline, Pins, Mutz) attendent Mike ;
+- **15/12 au matin** : Mike a passé les accords et 6 des 8 photos « Le nom
+  dit autre chose » (5 chats rendus à « chat », Google Dream en
+  « insectes ») — XMP **39/39** conformes, contre-épreuve 38/39. Restent les
+  **2 lapins en peluche nommés Pins** (Norvège, 30/07/2018) : le cas naturel
+  pour éprouver « C'est juste » ;
 - « C'est juste » sur un VRAI groupe — à la première fausse alerte ;
 - le seuil « même sujet » **0,78** n'est mesuré que sur le mur de Sissi ;
 - la **prévention** des représentations — § 2.
@@ -46,7 +49,7 @@ maigre (4 erreurs) ; **YOLO prend les chats de la famille pour des chiens**
 humain contre les mots du tagueur** — 10 photos, dont 7 chats écrits
 « chien ». **Livré le 15/12 (choix de Mike : une file de revue)** : 8 photos
 « Le nom dit autre chose » sur `/coherence`, et le nom humain remplace YOLO
-comme second regard de l'arbitre. Attend le regard de Mike.
+comme second regard de l'arbitre. Mike en a corrigé 6 le jour même.
 
 ---
 

@@ -78,8 +78,11 @@ représentation, ni YOLO (il appelle « dog » les chats nommés) ; le signal s�
 est l'animal NOMMÉ contre les mots — 10 photos. **15/12 : livré en FILE DE
 REVUE** (choix de Mike) — 8 photos « Le nom dit autre chose » sur
 `/coherence` (`coherence_tags.contre_nom`), et le nom remplace YOLO comme
-second regard (`regard_humain`). Attendent Mike : ces 8 photos et le
-bandeau Accords ; ensuite `verifier_xmp_coherence.py`. À faire : les ACCORDS (« chèvre au repos » pour « vaches au
+second regard (`regard_humain`). Mike les a passées le 15/12 au matin
+(accords + 6 photos) : XMP **39/39** conformes. `verifier_xmp_coherence.py`
+juge désormais le DERNIER geste par photo (il accusait à tort une correction
+remplacée par les accords). Restent les 2 peluches « Pins » (30/07/2018) —
+le premier vrai cas pour « C'est juste ». À faire : les ACCORDS (« chèvre au repos » pour « vaches au
 repos ») — garder au moins le pluriel.
 
 Ensuite : mesurer le seuil 0,78 sur d'autres sujets (Schlounki : une photo
