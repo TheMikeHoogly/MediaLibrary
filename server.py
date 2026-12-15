@@ -6034,6 +6034,61 @@ def _jour_coherence(cle, entree):
     return fn if (fn and faits_vue.date_credible(cle, fn)) else None
 
 
+def _espece_de_fiche(fiche):
+    """La famille qui fait foi pour une fiche animal : celle que Mike a
+    CONFIRMÉE, sinon la supposition de YOLO au premier nommage. '' confirmé =
+    « pas un animal vivant » (peluche, dessin) : aucune famille."""
+    import coherence_tags as ct
+    if 'espece_humaine' in fiche:
+        e = fiche.get('espece_humaine') or ''
+        return e if e in ct.FAMILLES else None
+    return ct.LABEL_YOLO.get(fiche.get('species'))
+
+
+def fiches_animaux():
+    """Les animaux nommés, ce que YOLO en a supposé, et ce que Mike a
+    confirmé — pour la table de /coherence."""
+    import coherence_tags as ct
+    out = []
+    for nk, f in sorted(PETS_STORE.data.items(),
+                        key=lambda kv: ct._norm((kv[1] or {}).get('name') or kv[0])):
+        if not isinstance(f, dict):
+            continue
+        out.append({'cle': nk, 'nom': f.get('name') or nk,
+                    'yolo': ct.LABEL_YOLO.get(f.get('species')) or '',
+                    'confirmee': ('espece_humaine' in f),
+                    'espece': f.get('espece_humaine') or ''})
+    return out
+
+
+def confirmer_espece_fiche(cle, espece, par=None):
+    """Mike dit ce qu'est cet animal nommé : une famille, ou '' (pas un animal
+    vivant). Écrit dans la fiche, noté au carnet des verdicts."""
+    import coherence_tags as ct
+    cle, espece = str(cle or ''), str(espece or '')
+    f = PETS_STORE.data.get(cle)
+    if not isinstance(f, dict):
+        return {'ok': False, 'error': f"animal inconnu : {cle!r}"}
+    if espece and espece not in ct.FAMILLES:
+        return {'ok': False, 'error': f"espèce inconnue : {espece}"}
+    avant = f.get('espece_humaine', None)
+    f['espece_humaine'] = espece
+    f['espece_humaine_par'] = par
+    f['espece_humaine_quand'] = round(time.time(), 3)
+    PETS_STORE.set(cle, f, save=False)
+    PETS_STORE.flush()
+    with _COHERENCE_LOCK:
+        _COHERENCE_MEMO['res'] = None
+    try:
+        with VERDICTS_ESPECES.open('a', encoding='utf-8') as fh:
+            fh.write(json.dumps({'fiche': cle, 'avant': avant,
+                                 'espece_humaine': espece, 'par': par,
+                                 'at': time.time()}, ensure_ascii=False) + "\n")
+    except OSError as ex:
+        print(f"  ! carnet des verdicts impossible : {ex}")
+    return {'ok': True, 'cle': cle, 'espece': espece}
+
+
 def coherence_groupes(forcer=False):
     """`{'groupes': [...], 'sans_pixels': bool, 'calcul_s': float}`."""
     import base64
@@ -6055,10 +6110,15 @@ def coherence_groupes(forcer=False):
     # Les animaux NOMMÉS par un humain, et leur espèce (fiche). Mesuré le
     # 13/12 : YOLO appelait « dog » 63 chats nommés — là où un nom existe,
     # c'est LUI le second regard, pas YOLO.
+    #
+    # 15/12 : l'espèce d'une fiche (`species`) n'est PAS une décision humaine
+    # — c'est la majorité YOLO au premier nommage. Pins, un lapin en peluche,
+    # était « dog ». L'espèce CONFIRMÉE par Mike (`espece_humaine`) prime ;
+    # vide, elle dit « pas un animal vivant » et la fiche ne juge plus rien.
     noms = {}
     for nk, fiche in list(PETS_STORE.data.items()):
         if isinstance(fiche, dict):
-            f = ct.LABEL_YOLO.get(fiche.get('species'))
+            f = _espece_de_fiche(fiche)
             if f:
                 noms[ct._norm(fiche.get('name') or nk)] = f
     yolo = {}
@@ -14576,8 +14636,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == '/api/coherence':
             # LECTURE SEULE. `forcer=1` refait le calcul (sinon mémo 5 min).
             forcer = 'forcer=1' in (urllib.parse.urlsplit(self.path).query or '')
-            self._send(200, json.dumps(coherence_groupes(forcer),
-                                       ensure_ascii=False).encode(),
+            rep = dict(coherence_groupes(forcer))
+            rep['fiches'] = fiches_animaux()
+            self._send(200, json.dumps(rep, ensure_ascii=False).encode(),
                        'application/json')
 
         elif path == '/api/status':
@@ -17442,6 +17503,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == '/api/coherence/voisins':
             res = voisins_du_verdict(d.get('cles') or [], d.get('garder'),
                                      d.get('mot'))
+        elif path == '/api/coherence/fiche':
+            res = confirmer_espece_fiche(d.get('cle'), d.get('espece'),
+                                         par=utilisateur_vu())
         elif path == '/api/coherence/accords':
             res = accords_a_reprendre(appliquer=bool(d.get('appliquer')),
                                       par=utilisateur_vu())

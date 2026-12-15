@@ -188,6 +188,23 @@ class LeSujetEtLeJuste(unittest.TestCase):
         self.assertIn('regard_humain', a)
         self.assertIn('contre_nom', a)
 
+    def test_l_espece_confirmee_prime_sur_yolo(self):
+        """15/12 : l'espece d'une fiche etait la majorite YOLO au premier
+        nommage (Pins, lapin en peluche, << dog >>). Celle que Mike confirme
+        prime, et le calcul passe par elle."""
+        _n, corps = fonction('coherence_groupes')
+        self.assertIn('_espece_de_fiche', appels(corps))
+        _n, corps = fonction('_espece_de_fiche')
+        src = ast.unparse(corps[0]) if hasattr(ast, 'unparse') else ''
+        self.assertIn('espece_humaine', ''.join(ast.unparse(c) for c in corps))
+
+    def test_confirmer_n_ecrit_que_l_espece_humaine(self):
+        _n, corps = fonction('confirmer_espece_fiche')
+        self.assertEqual(cles_ecrites(corps, 'f'),
+                         {'espece_humaine', 'espece_humaine_par',
+                          'espece_humaine_quand'},
+                         "l'espece supposee par YOLO (`species`) n'est pas touchee")
+
     def test_les_groupes_laisses_sont_filtres(self):
         _n, corps = fonction('coherence_groupes')
         self.assertIn('_laisses_lire', appels(corps))

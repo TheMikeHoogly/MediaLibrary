@@ -85,6 +85,19 @@
 .msg.erreur { color: var(--texte); }
 .msg.erreur::before { content: "\2715  "; color: var(--encre); }
 
+.fiches-titre { font: 600 var(--t-lg)/1.2 var(--f-affichage); letter-spacing: -0.01em;
+                margin-bottom: var(--e-2); }
+table.fiches { border-collapse: collapse; margin-top: var(--e-3); width: 100%; }
+table.fiches th { text-align: left; font-weight: 600; color: var(--graphite-p);
+                  padding: var(--e-1) var(--e-2); border-bottom: 1px solid var(--papier-2); }
+table.fiches td { padding: var(--e-1) var(--e-2); border-bottom: 1px solid var(--papier-2);
+                  vertical-align: middle; }
+table.fiches .donnee { color: var(--graphite-p); }
+.fiche-choix { min-height: var(--touch); padding: 0 var(--e-2);
+                      background: var(--papier); color: var(--texte-papier);
+                      border: 1px solid var(--papier-2); border-radius: var(--r-md);
+                      font: var(--t-sm) var(--f-texte); }
+table.fiches .etat-fiche { color: var(--graphite-p); font-size: var(--t-xs); }
 .vide { padding: var(--e-6) var(--e-4); color: var(--graphite);
         font-size: var(--t-sm); line-height: 1.6; max-width: 62ch; }
 .vide b { color: var(--texte); }
@@ -134,6 +147,20 @@
   animaux ».</p>
   <p class="aide">Au clavier : <kbd>Tab</kbd> pour aller de photo en photo,
   <kbd>Espace</kbd> pour cocher ou d&eacute;cocher.</p>
+</section>
+
+<section class="feuille" id="fiches" hidden>
+  <h2 class="fiches-titre">Les animaux nommés</h2>
+  <p class="aide">L&rsquo;espèce d&rsquo;un animal nommé sert de juge aux
+  photos « Le nom dit autre chose ». Elle a été <b>supposée par YOLO</b> au
+  premier nommage — et YOLO se trompe : Pins, un lapin en peluche, était
+  devenu un chien. Confirme ou corrige chaque ligne ; « pas un animal
+  vivant » (peluche, dessin&hellip;) retire la fiche du contrôle.</p>
+  <table class="fiches">
+    <thead><tr><th scope="col">Nom</th><th scope="col">YOLO a supposé</th>
+    <th scope="col">Ce que c&rsquo;est</th><th scope="col">État</th></tr></thead>
+    <tbody id="fiches-corps"></tbody>
+  </table>
 </section>
 
 <div class="liste" id="liste"><p class="vide">Calcul des groupes&hellip;
@@ -233,7 +260,46 @@ function majBouton(art){
   b.disabled = !n || !esp;
 }
 
+// LES ANIMAUX NOMMÉS (15/12). L'espèce d'une fiche était supposée par YOLO
+// au premier nommage ; Mike la confirme ici, une ligne par animal.
+function rendreFiches(d){
+  var sec = document.getElementById('fiches');
+  var fs = d.fiches || [];
+  if (!fs.length){ sec.hidden = true; return; }
+  var h = '';
+  fs.forEach(function(f){
+    var id = 'fiche-' + f.cle.replace(/[^a-z0-9]/gi, '_');
+    var choix = '<option value=""' + (f.confirmee ? '' : ' selected') + ' disabled>' +
+      'à confirmer</option>';
+    FAMILLES.forEach(function(x){
+      choix += '<option value="' + esc(x) + '"' +
+        (f.confirmee && f.espece === x ? ' selected' : '') + '>' + esc(nomEsp(x)) + '</option>';
+    });
+    choix += '<option value="__aucun"' + (f.confirmee && !f.espece ? ' selected' : '') +
+      '>pas un animal vivant (peluche, dessin…)</option>';
+    h += '<tr><th scope="row">' + esc(f.nom) + '</th>' +
+      '<td class="donnee">' + esc(f.yolo ? nomEsp(f.yolo) : '—') + '</td>' +
+      '<td><label class="hors-ecran" for="' + id + '">Ce qu’est ' + esc(f.nom) + '</label>' +
+      '<select class="fiche-choix" id="' + id + '" data-fiche="' + esc(f.cle) + '">' + choix + '</select></td>' +
+      '<td class="etat-fiche" aria-live="polite">' + (f.confirmee ? 'confirmé' : 'supposé par YOLO') + '</td></tr>';
+  });
+  document.getElementById('fiches-corps').innerHTML = h;
+  sec.hidden = false;
+}
+
+document.getElementById('fiches').addEventListener('change', function(ev){
+  var sel = ev.target.closest('select[data-fiche]');
+  if (!sel) return;
+  var etat = sel.closest('tr').querySelector('.etat-fiche');
+  etat.textContent = 'enregistrement…';
+  poster('/api/coherence/fiche', {cle: sel.dataset.fiche,
+                                  espece: sel.value === '__aucun' ? '' : sel.value})
+    .then(function(){ etat.textContent = 'confirmé'; return charger(true); })
+    .catch(function(e){ etat.textContent = 'refusé : ' + e.message; });
+});
+
 function rendre(d){
+  rendreFiches(d);
   var l = document.getElementById('liste');
   var gs = d.groupes || [];
   GROUPES = {};

@@ -81,8 +81,12 @@ REVUE** (choix de Mike) — 8 photos « Le nom dit autre chose » sur
 second regard (`regard_humain`). Mike les a passées le 15/12 au matin
 (accords + 6 photos) : XMP **39/39** conformes. `verifier_xmp_coherence.py`
 juge désormais le DERNIER geste par photo (il accusait à tort une correction
-remplacée par les accords). Restent les 2 peluches « Pins » (30/07/2018) —
-le premier vrai cas pour « C'est juste ». À faire : les ACCORDS (« chèvre au repos » pour « vaches au
+remplacée par les accords). Les 2 peluches « Pins » ont montré que l'espèce
+d'une fiche animal était une SUPPOSITION de YOLO (majorité au premier
+nommage) : `espece_humaine` confirmée par Mike prime désormais (table « Les
+animaux nommés » sur `/coherence`, `confirmer_espece_fiche`). Pins = « pas
+un animal vivant » (dit par Mike). **16 fiches à confirmer par Mike.** La
+page n'a plus aucun groupe. « C'est juste » attend son premier vrai cas. À faire : les ACCORDS (« chèvre au repos » pour « vaches au
 repos ») — garder au moins le pluriel.
 
 Ensuite : mesurer le seuil 0,78 sur d'autres sujets (Schlounki : une photo

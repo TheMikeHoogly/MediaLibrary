@@ -33,9 +33,12 @@ contre-épreuve 30/31), *Annuler* vu de bout en bout, les accords.
 **Reste** :
 - **15/12 au matin** : Mike a passé les accords et 6 des 8 photos « Le nom
   dit autre chose » (5 chats rendus à « chat », Google Dream en
-  « insectes ») — XMP **39/39** conformes, contre-épreuve 38/39. Restent les
-  **2 lapins en peluche nommés Pins** (Norvège, 30/07/2018) : le cas naturel
-  pour éprouver « C'est juste » ;
+  « insectes ») — XMP **39/39** conformes, contre-épreuve 38/39. Les 2 lapins
+  de Norvège ont révélé que l'espèce d'une fiche animal était une
+  SUPPOSITION de YOLO (Pins, lapin en peluche, « chien ») : table « Les
+  animaux nommés » sur `/coherence`, Pins confirmé « pas un animal vivant ».
+  **Les 16 autres fiches attendent la confirmation de Mike** (une ligne
+  chacune) ; « C'est juste » attend toujours son premier vrai cas ;
 - « C'est juste » sur un VRAI groupe — à la première fausse alerte ;
 - le seuil « même sujet » **0,78** n'est mesuré que sur le mur de Sissi ;
 - la **prévention** des représentations — § 2.
