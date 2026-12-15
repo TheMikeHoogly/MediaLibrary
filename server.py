@@ -6052,8 +6052,21 @@ def coherence_groupes(forcer=False):
         if not ct.mots_despece(e):
             continue
         photos.append((k, _jour_coherence(k, e), e))
+    # Les animaux NOMMÉS par un humain, et leur espèce (fiche). Mesuré le
+    # 13/12 : YOLO appelait « dog » 63 chats nommés — là où un nom existe,
+    # c'est LUI le second regard, pas YOLO.
+    noms = {}
+    for nk, fiche in list(PETS_STORE.data.items()):
+        if isinstance(fiche, dict):
+            f = ct.LABEL_YOLO.get(fiche.get('species'))
+            if f:
+                noms[ct._norm(fiche.get('name') or nk)] = f
     yolo = {}
-    for k, _j, _e in photos:
+    for k, _j, e in photos:
+        humain = ct.regard_humain(e, noms)
+        if humain:
+            yolo[k] = humain
+            continue
         a = ANIMAL_STORE.data.get(k)
         if isinstance(a, dict):
             sp = {x.get('species') for x in (a.get('animals') or [])
@@ -6104,6 +6117,47 @@ def coherence_groupes(forcer=False):
                     'divergente': c in div,
                     'vignette': '/api/thumb?key=' + urllib.parse.quote(
                         c, safe='')} for c, x in membres]})
+        # LE NOM CONTRE LES MOTS : une photo SEULE, qu'aucun groupe ne montre,
+        # dont le tagueur a remplacé l'animal nommé par un autre. Elle prend
+        # la forme d'un groupe d'une photo : la page la traite comme les
+        # autres (choix, « aucun de ces animaux », « C'est juste », même
+        # sujet, Annuler). Choix de Mike (13/12) : une FILE DE REVUE, pas une
+        # correction automatique — 3 cas sur 10 étaient des représentations.
+        deja = {p['key'] for g in res['groupes'] for p in g['photos']}
+        for k, jour_, e in photos:
+            if k in deja:
+                continue
+            c = ct.contre_nom(e, noms)
+            if not c:
+                continue
+            gid = hashlib.sha1(('nom\x1f' + k).encode('utf-8')).hexdigest()[:12]
+            if gid in laisses:
+                res['laisses'] += 1
+                continue
+            nommes = [str(w)[7:] for w in (e.get('kw_fr') or [])
+                      if str(w).lower().startswith('animal:')]
+            res['groupes'].append({
+                'id': gid, 'source': 'nom',
+                'dossier': k.replace('/', '\\').rsplit('\\', 1)[0],
+                'jour': (time.strftime('%Y-%m-%d', time.localtime(jour_))
+                         if jour_ else '—'),
+                'especes': dict({a: 1 for a in c['attendu']},
+                                **{m: 1 for m in c['mots']}),
+                'verdict': c['attendu'][0] if len(c['attendu']) == 1 else None,
+                'raisons': ["tu as nommé " + ", ".join(nommes) + " : "
+                            + " / ".join(ct.mot_affiche(a) for a in c['attendu'])
+                            + " — le tagueur écrit « "
+                            + ", ".join(ct.mot_affiche(m) for m in c['mots'])
+                            + " »"],
+                'familles': sorted(set(c['attendu']) | set(c['mots'])),
+                'photos': [{
+                    'key': k, 'especes': c['mots'],
+                    'kw': [str(w) for w in (e.get('kw_fr') or [])][:14],
+                    'desc': str(e.get('desc') or '')[:300],
+                    'yolo': sorted(yolo.get(k, ())),
+                    'divergente': True,
+                    'vignette': '/api/thumb?key=' + urllib.parse.quote(
+                        k, safe='')}]})
         res['calcul_s'] = round(time.perf_counter() - t0, 1)
     with _COHERENCE_LOCK:
         _COHERENCE_MEMO.update(at=time.time(), res=res)

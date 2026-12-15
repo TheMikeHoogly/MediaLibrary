@@ -402,6 +402,50 @@ class LesAccords(unittest.TestCase):
         self.assertEqual(c['kw_en'], ['goats', 'meadow'])
 
 
+class LeNomHumainJuge(unittest.TestCase):
+    """13/12 : YOLO appelle << dog >> les chats nommes ; le nom humain, lui,
+    porte l'espece de sa fiche."""
+
+    NOMS = {'caline': 'chat', 'mutz': 'chien', 'noelle': 'chat'}
+
+    def test_caline_ecrite_chien(self):
+        e = photo(['animal:Caline', 'caline', 'chien', 'dort'])
+        self.assertEqual(ct.contre_nom(e, self.NOMS),
+                         {'attendu': ['chat'], 'mots': ['chien']})
+
+    def test_un_chat_et_un_chien_ensemble_ne_levent_rien(self):
+        e = photo(['animal:Caline', 'chat', 'chien'])
+        self.assertIsNone(ct.contre_nom(e, self.NOMS))
+
+    def test_sans_nom_ou_sans_mot_rien(self):
+        self.assertIsNone(ct.contre_nom(photo(['chien']), self.NOMS))
+        self.assertIsNone(ct.contre_nom(photo(['animal:Caline', 'lit']), self.NOMS))
+        self.assertIsNone(ct.contre_nom(photo(['animal:Inconnu', 'chien']), self.NOMS))
+
+    def test_le_nom_se_compare_sans_accent_ni_casse(self):
+        e = photo(['animal:Noëlle', 'chien'])
+        self.assertEqual(ct.contre_nom(e, self.NOMS)['attendu'], ['chat'])
+
+    def test_le_genre_compatible_ne_leve_rien(self):
+        self.assertIsNone(ct.contre_nom(photo(['animal:Kiwi', 'oiseau']),
+                                        {'kiwi': 'canard'}))
+
+    def test_le_regard_humain_remplace_yolo(self):
+        self.assertEqual(ct.regard_humain(photo(['animal:Caline']), self.NOMS),
+                         {'cat'})
+        self.assertIsNone(ct.regard_humain(photo(['chat']), self.NOMS))
+
+    def test_l_arbitre_ne_tranche_plus_contre_le_nom(self):
+        """Le groupe de Bremblens (19/04/2017) : chat x2, chien x1, YOLO
+        << chien >> -- l'arbitre rendait la main pour CONTRADICTION. Avec le
+        nom, le second regard dit chat et confirme la majorite."""
+        m = [('a', {'chat'}), ('b', {'chat'}), ('c', {'chat'}), ('d', {'chien'})]
+        r_yolo = ct.arbitrer(m, {'a': {'dog'}})
+        self.assertIsNone(r_yolo['verdict'])
+        r_nom = ct.arbitrer(m, {'a': {'cat'}})
+        self.assertEqual(r_nom['verdict'], 'chat')
+
+
 class LeCasDuMurDeSissi(unittest.TestCase):
     """Le cas reel du 12/12, reconstitue : un mur photographie neuf fois,
     appele chauve-souris 4 fois, oiseau 3 fois, chouette 2 fois."""

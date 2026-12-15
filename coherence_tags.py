@@ -58,7 +58,7 @@ __all__ = ['FAMILLES', 'GENRES', 'ESPECE_PAR_MOT', 'LABEL_YOLO',
            'EN_PAR_FAMILLE', 'mot_affiche', 'corriger_entree',
            'mot_libre_valide', 'verdict_de', 'reappliquer', 'mots_retires',
            'effacer_mots', 'SEUIL_VOISIN_COCHE', 'SEUIL_VOISIN_MONTRE',
-           'accorder']
+           'accorder', 'especes_nommees', 'contre_nom', 'regard_humain']
 
 # Les ESPÈCES que le tagueur nomme, et leurs variantes — une famille = une
 # bête. Deux mots d'une même famille ne se contredisent jamais ; deux mots de
@@ -740,3 +740,57 @@ def _accorder_voisins(morceaux, fautifs):
             forme = forme[:1].upper() + forme[1:]
         out[i] = forme
     return out
+
+
+# ─── LE NOM HUMAIN, juge de l'espèce (13/12, mesuré) ────────────────────────
+#
+# `mesure_sources_erreurs_especes.py` : ni les mots de représentation (4
+# erreurs), ni YOLO — il appelle « dog » 63 détections de chats que Mike a
+# NOMMÉS (Caline, Yuri, Inti). Le signal sûr est l'animal NOMMÉ par un
+# humain : sa fiche porte son espèce, décidée par un humain. Une photo
+# « animal:Caline » dont le tagueur écrit « chien » sans jamais dire « chat »
+# est une erreur à montrer — même seule, là où le détecteur de groupes, qui a
+# besoin de deux photos qui se disputent, ne voit rien.
+
+def especes_nommees(entree, especes_des_noms):
+    """Les familles des animaux NOMMÉS sur cette photo (`animal:Nom`), selon
+    `especes_des_noms` : `{nom normalisé: famille}`, tiré des fiches."""
+    out = set()
+    for w in (entree or {}).get('kw_fr') or []:
+        w = str(w)
+        if w.lower().startswith('animal:'):
+            f = especes_des_noms.get(_norm(w[7:]))
+            if f:
+                out.add(f)
+    return out
+
+
+def contre_nom(entree, especes_des_noms):
+    """`{'attendu': [...], 'mots': [...]}` si le tagueur nomme une bête et
+    qu'AUCUN de ses mots n'est compatible avec un animal nommé ; sinon None.
+
+    « chat, chien » sur une photo de Caline ne lève rien : un chat ET un chien
+    peuvent poser ensemble. Seul l'oubli COMPLET de la bête nommée, remplacée
+    par une autre, est une contradiction."""
+    attendu = especes_nommees(entree, especes_des_noms)
+    if not attendu:
+        return None
+    mots = _precis(mots_despece(entree))
+    if not mots:
+        return None
+    if any(compatibles(m, a) for m in mots for a in attendu):
+        return None
+    return {'attendu': sorted(attendu), 'mots': sorted(mots)}
+
+
+_ETIQUETTE_YOLO = {v: k for k, v in LABEL_YOLO.items()}
+
+
+def regard_humain(entree, especes_des_noms):
+    """Le second regard d'une photo, en étiquettes YOLO, quand un humain a
+    NOMMÉ ses animaux : leur espèce, certaine. None sinon — on garde YOLO.
+    Le 13/12, YOLO voyait « dog » sur les chats nommés : il ne peut pas être
+    l'arbitre là où une décision humaine existe."""
+    att = especes_nommees(entree, especes_des_noms)
+    lab = {_ETIQUETTE_YOLO[f] for f in att if f in _ETIQUETTE_YOLO}
+    return lab or None

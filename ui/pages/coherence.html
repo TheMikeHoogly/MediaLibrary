@@ -127,6 +127,11 @@
   les autres photos du <b>m&ecirc;me sujet</b> qui portent encore le mot faux,
   d&eacute;j&agrave; coch&eacute;es. <b>C&rsquo;est juste</b> retire un groupe qui
   n&rsquo;est pas une erreur : il ne reviendra plus.</p>
+  <p class="aide">Une photo <b>seule</b> marquée « Le nom dit autre chose » :
+  tu as nommé l&rsquo;animal (Caline, Mutz&hellip;), et le tagueur en écrit un
+  autre sans jamais dire le bon. L&rsquo;espèce de l&rsquo;animal nommé est
+  proposée ; si c&rsquo;est une peluche ou un dessin, choisis « aucun de ces
+  animaux ».</p>
   <p class="aide">Au clavier : <kbd>Tab</kbd> pour aller de photo en photo,
   <kbd>Espace</kbd> pour cocher ou d&eacute;cocher.</p>
 </section>
@@ -164,6 +169,7 @@ function rendreGroupe(g){
   var garder = majoritaire(g);
   var h = '<article class="groupe" id="g-' + esc(g.id) + '" data-id="' + esc(g.id) + '">' +
     '<header><span class="jour">' + esc(g.jour) + '</span>' +
+    (g.source === 'nom' ? '<span class="dossier"><b>Le nom dit autre chose</b></span>' : '') +
     '<span class="dossier">' + esc(g.dossier) + '</span></header>';
   if (g.raisons && g.raisons.length)
     h += '<p class="raisons">' + g.raisons.map(esc).join(' &middot; ') + '</p>';

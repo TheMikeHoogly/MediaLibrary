@@ -179,6 +179,15 @@ class LeSujetEtLeJuste(unittest.TestCase):
         self.assertEqual(ecrit, [], "proposer n'est pas corriger")
         self.assertEqual(cles_ecrites(corps), set())
 
+    def test_le_nom_humain_juge_avant_yolo(self):
+        """13/12 : YOLO appelait << dog >> les chats nommes. Le calcul des
+        groupes prend le nom humain pour second regard, et montre les photos
+        seules dont le tagueur contredit le nom."""
+        _n, corps = fonction('coherence_groupes')
+        a = appels(corps)
+        self.assertIn('regard_humain', a)
+        self.assertIn('contre_nom', a)
+
     def test_les_groupes_laisses_sont_filtres(self):
         _n, corps = fonction('coherence_groupes')
         self.assertIn('_laisses_lire', appels(corps))

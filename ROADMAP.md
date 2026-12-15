@@ -31,7 +31,8 @@ et récit : `eval/DECISIONS_TAGGING.md`.
 contre-épreuve 30/31), *Annuler* vu de bout en bout, les accords.
 
 **Reste** :
-- le bandeau **Accords** (2 photos du 21/04/2017) attend le clic de Mike ;
+- le bandeau **Accords** (2 photos du 21/04/2017) et les **8 photos « Le nom
+  dit autre chose »** (Inti, Caline, Pins, Mutz) attendent Mike ;
 - « C'est juste » sur un VRAI groupe — à la première fausse alerte ;
 - le seuil « même sujet » **0,78** n'est mesuré que sur le mur de Sissi ;
 - la **prévention** des représentations — § 2.
@@ -43,10 +44,9 @@ contre-épreuve 30/31), *Annuler* vu de bout en bout, les accords.
 maigre (4 erreurs) ; **YOLO prend les chats de la famille pour des chiens**
 (63 détections NOMMÉES par Mike) ; le signal sûr est **l'animal nommé par un
 humain contre les mots du tagueur** — 10 photos, dont 7 chats écrits
-« chien ». **À décider par Mike** : file de revue sur `/coherence`, ou
-correction automatique (la référence est SA décision). Et l'arbitre ne doit
-plus prendre YOLO pour second regard sur chat/chien quand un nom humain dit
-le contraire.
+« chien ». **Livré le 15/12 (choix de Mike : une file de revue)** : 8 photos
+« Le nom dit autre chose » sur `/coherence`, et le nom humain remplace YOLO
+comme second regard de l'arbitre. Attend le regard de Mike.
 
 ---
 

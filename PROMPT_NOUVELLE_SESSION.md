@@ -75,8 +75,11 @@ chaque point sur la machine (`mesure_windows_maj.py`, `verifier_plan_annee`,
 `/api/tri` : 2 dépôts de Mike en attente depuis le 01/11). Puis la
 prévention MESURÉE (`mesure_sources_erreurs_especes.py`) : ni les mots de
 représentation, ni YOLO (il appelle « dog » les chats nommés) ; le signal sûr
-est l'animal NOMMÉ contre les mots — 10 photos. Décision de Mike attendue :
-file de revue ou correction automatique. À faire : les ACCORDS (« chèvre au repos » pour « vaches au
+est l'animal NOMMÉ contre les mots — 10 photos. **15/12 : livré en FILE DE
+REVUE** (choix de Mike) — 8 photos « Le nom dit autre chose » sur
+`/coherence` (`coherence_tags.contre_nom`), et le nom remplace YOLO comme
+second regard (`regard_humain`). Attendent Mike : ces 8 photos et le
+bandeau Accords ; ensuite `verifier_xmp_coherence.py`. À faire : les ACCORDS (« chèvre au repos » pour « vaches au
 repos ») — garder au moins le pluriel.
 
 Ensuite : mesurer le seuil 0,78 sur d'autres sujets (Schlounki : une photo
